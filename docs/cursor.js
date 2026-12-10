@@ -19,11 +19,13 @@
     '.cu-s{box-sizing:border-box}.cu-s.caret{background:#facc15;border-color:#facc15;border-radius:1px}' +
     '.cu-text .cu-d{opacity:0!important;transition:opacity .12s}' +
     '.cu-s.press{transform-origin:50% 50%}' +
-    '.cu-on .cu-d,.cu-on .cu-s{opacity:1}';
+    '.cu-on .cu-d,.cu-on .cu-s{opacity:1}' +
+    'html.cu-lock .cu-d,html.cu-lock .cu-s{opacity:0!important}';
   document.head.appendChild(css);
   var d = document.createElement('div'), s = document.createElement('div');
   d.className = 'cu-d'; s.className = 'cu-s'; d.setAttribute('aria-hidden', 'true'); s.setAttribute('aria-hidden', 'true');
   document.body.appendChild(s); document.body.appendChild(d);
+  document.addEventListener('pointerlockchange', function () { document.documentElement.classList.toggle('cu-lock', !!document.pointerLockElement); });
   var root = document.documentElement; root.classList.add('cu');
 
   var SNAP = 'a,button,[role=button],summary,select,input,.cmd,.more,.bot';
