@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>FRS Mods</title><meta name="description" content="Custom robots, AI bots, in-game scouting and an optional graphics overhaul for the FRC REBUILT simulator. Free browser extension.">
-<link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png"><link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="fonts/plex-mono-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="fonts/plex-mono-700.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="img/home.webp" as="image" type="image/webp" fetchpriority="high"><link rel="preload" href="m-logo.svg" as="image"><link rel="prefetch" href="img/bots-match.webp" as="image"><link rel="prefetch" href="img/bots-setup.webp" as="image"><link rel="prefetch" href="img/scouting.webp" as="image"><link rel="prefetch" href="img/graphics-settings.webp" as="image"><link rel="prefetch" href="/bots" as="document"><link rel="prefetch" href="vendor/three.min.js" as="script">
 <link rel="canonical" href="https://frsmods.team10989.org/">
 <meta name="theme-color" content="#facc15">
 <meta property="og:type" content="website"><meta property="og:site_name" content="FRS Mods"><meta property="og:title" content="FRS Mods — mods for the FRC REBUILT sim"><meta property="og:description" content="Custom robots, AI bots, in-game scouting and an optional graphics overhaul for the FRC REBUILT simulator. Free browser extension."><meta property="og:url" content="https://frsmods.team10989.org/">
@@ -284,13 +284,13 @@ html.fzon .cu-d{opacity:0!important}
 <div class="row"><a class="btn y" id="dlbtn" href="#get">Download</a><a class="btn" href="https://rebuilt.frsim.com/">Open the sim</a><a class="btn" href="https://github.com/vrobot-2/nix-10989-rebuilt-sim">Source</a></div>
 <div class="warn"><b>No cheating</b><span>This mod does not allow cheating. It has many failsafes and safeguards that block modded robots and bots from posting scores.</span></div>
 <div class="stats rv"><div class="stat hl"><b id="dlbig">—</b><span>Downloads</span></div><div class="stat"><b id="verbig">—</b><span>Latest version</span></div><div class="stat"><b>3</b><span>Custom robots</span></div><div class="stat"><b>5</b><span>AI bots per match</span></div></div>
-<div class="frame"><img class="shot hero" src="img/home.png" alt="The sim with mods loaded"></div>
+<div class="frame"><img class="shot hero" src="img/home.webp" fetchpriority="high" decoding="async" alt="The sim with mods loaded"></div>
 <div class="eyebrow rv">What it adds</div>
 <div class="grid">
 <div class="card"><img src="img/bots-match.webp" alt="A match with bots driving, scoring and shooting" loading="lazy"><div><h3>AI bots</h3><p>Up to 3 per alliance in singleplayer, any team from the roster. They cycle game pieces, shoot and pass on their own, and results are never submitted while bots are on.</p></div></div>
-<div class="card"><img src="img/bots-setup.png" alt="The starting-spot map" loading="lazy"><div><h3>Starting spots</h3><p>Drag each bot onto the field map and turn it to face where you want. Only spots the game itself would allow are accepted.</p></div></div>
-<div class="card"><img src="img/scouting.png" alt="" loading="lazy"><div><h3>Scouting</h3><p>First Pick data inside the multiplayer menu, found from your FRSim username.</p></div></div>
-<div class="card"><img src="img/graphics-settings.png" alt="" loading="lazy"><div><h3>Graphics</h3><p>Golden hour or daylight, with sliders in Settings &rarr; Display.</p></div></div>
+<div class="card"><img src="img/bots-setup.webp" alt="The starting-spot map" loading="lazy"><div><h3>Starting spots</h3><p>Drag each bot onto the field map and turn it to face where you want. Only spots the game itself would allow are accepted.</p></div></div>
+<div class="card"><img src="img/scouting.webp" alt="" loading="lazy"><div><h3>Scouting</h3><p>First Pick data inside the multiplayer menu, found from your FRSim username.</p></div></div>
+<div class="card"><img src="img/graphics-settings.webp" alt="" loading="lazy"><div><h3>Graphics</h3><p>Golden hour or daylight, with sliders in Settings &rarr; Display.</p></div></div>
 </div>
 <div class="eyebrow rv" id="get">Get FRS Mods</div>
 <div class="scan rv" id="scan" aria-live="polite"><span class="sq2"></span><span class="sc-t" id="sc-t">Scanning your device&hellip;</span><span class="sc-chips" role="group" aria-label="Choose a platform"><button type="button" data-os="win">Windows</button><button type="button" data-os="nix">Mac / Linux</button><button type="button" data-os="and">Android</button><button type="button" data-os="ext">Browser</button></span></div>
