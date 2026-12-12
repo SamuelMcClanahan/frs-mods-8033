@@ -37,7 +37,7 @@
   function $(i) { return document.getElementById(i); }
   var mA = $('ima'), mB = $('imb'), tA = $('ita'), tB = $('itb'), fm = $('ifm'), ft = $('ift'), pop = $('ipop'),
     xg = $('ixg'), ng = $('ing'), st = $('ist'), sv = $('isv'), bar = $('ibar');
-  var DUR = 2000, M = .35, END = 4600, t0 = performance.now(), done = false;
+  var DUR = 2000, M = .35, END = 2700, t0 = performance.now(), done = false;
   function ease(x) { return (1 - M) * Math.pow(x, 1.5) + M * (3 * x * x - 2 * x * x * x); }
   function eo(x) { return 1 - Math.pow(1 - x, 3); }
   function eio(x) { return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
