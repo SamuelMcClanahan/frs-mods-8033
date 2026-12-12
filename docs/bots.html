@@ -63,7 +63,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:gra
 .load.hide{opacity:0;pointer-events:none}
 .load div{width:min(320px,70%);font:700 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
 .load .bar{height:4px;background:var(--line);margin-top:10px;overflow:hidden}.load .bar i{display:block;height:100%;width:0;background:var(--y);transition:width .2s}
-.load em{font-style:normal;color:var(--y)}
+.load em{font-style:normal;color:var(--y)}.load .lw{width:auto;display:flex;flex-direction:column;align-items:center}.load .lgo{width:min(520px,82vw)}.load .lin{width:min(320px,70vw)}
 .err{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;max-width:360px;padding:14px 16px;border:1px solid rgba(248,113,113,.4);border-left:4px solid #f87171;background:rgba(248,113,113,.07);color:#fca5a5;font-size:14px;display:none}
 .rv{opacity:0;transform:translateY(12px);animation:rise .7s cubic-bezier(.2,.8,.2,1) forwards}
 @keyframes rise{to{opacity:1;transform:none}}
@@ -99,7 +99,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:gra
 <aside class="spec" id="spec"></aside>
 <div class="big" id="big"></div>
 <div class="hint">Drag to turn · scroll or pinch to zoom · a preview of the robots the mod adds to the sim</div>
-<div class="load" id="load"><div><span id="lt">Loading</span> <em id="lp"></em><div class="bar"><i id="lb"></i></div></div></div>
+<div class="load" id="load"><div class="lw"><div id="lgo"></div><div class="lin"><span id="lt">Loading</span> <em id="lp"></em><div class="bar"><i id="lb"></i></div></div></div></div>
 <div class="err" id="err"></div>
 </section>
 </main>
@@ -164,7 +164,7 @@ function show(b){var o=cache[b.id];if(cur)pivot.remove(cur.grp);cur=o;pivot.add(
 function pick(b){busy++;var my=busy;[].forEach.call(document.querySelectorAll('.bot'),function(x){x.setAttribute('aria-pressed',x.dataset.id===b.id?'true':'false')});
  try{history.replaceState(null,'','#'+b.id)}catch(e){}
  if(cache[b.id]){show(b);return}
- var L=$('load');L.classList.remove('hide');$('lt').textContent='Loading '+b.name;$('lp').textContent='';$('lb').style.width='0';
+ var L=$('load');L.classList.remove('hide');if(window.lgoL)lgoL.start();$('lt').textContent='Loading '+b.name;$('lp').textContent='';$('lb').style.width='0';
  Promise.all([fetch('models/'+b.id+'.json').then(function(r){return r.json()}),fetchBin('models/'+b.id+'.bin.gz',b.mb,function(f){$('lb').style.width=(f*100).toFixed(0)+'%';$('lp').textContent=(f*b.mb).toFixed(1)+' / '+b.mb+' MB'})]).then(function(a){
   $('lt').textContent='Building';cache[b.id]=build(a[0],a[1]);if(my===busy)show(b)}).catch(function(e){showErr(e.message||'Could not load the model')})}
 var bl=$('bots');BOTS.forEach(function(b,i){var e=document.createElement('button');e.type='button';e.className='bot rv';e.style.animationDelay=(i*80)+'ms';e.dataset.id=b.id;e.setAttribute('aria-pressed','false');e.innerHTML='<b>'+b.num+' '+b.name+'</b><span>'+b.team+'</span>';e.onclick=function(){pick(b)};bl.appendChild(e)});
@@ -193,4 +193,4 @@ var last=performance.now();
 var h=(location.hash||'').slice(1),first=BOTS.filter(function(b){return b.id===h})[0]||BOTS[0];pick(first);
 })();
 </script>
-<script src="cursor.js" defer></script></body></html>
+<script src="cursor.js" defer></script><script src="logo-anim.js"></script><script>window.lgoL=frsLogoLoader(document.getElementById("lgo"),document.getElementById("load"));lgoL.start()</script></body></html>
