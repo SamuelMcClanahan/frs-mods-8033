@@ -26,7 +26,7 @@
     '<g fill="none" stroke="#F91418" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">' +
     '<path id="ita" pathLength="1" d="M200 20L230 20C237 20 240 26 236 32L207 80C204 85 202 86 200 86"/>' +
     '<path id="itb" pathLength="1" d="M200 20L170 20C163 20 160 26 164 32L193 80C196 85 198 86 200 86"/></g></g>' +
-    '<g id="ixg" opacity="0"><path d="M469 113L561 205M561 113L469 205" stroke="#F91418" stroke-width="30" stroke-linecap="butt" fill="none"/></g>' +
+    '<g id="ixg" opacity="0"><path d="M494 113L586 205M586 113L494 205" stroke="#F91418" stroke-width="30" stroke-linecap="butt" fill="none"/></g>' +
     '<g id="ing" opacity="0"><g transform="translate(680 0) scale(3.18)"><g fill="none" stroke="#f2f2f0" stroke-width="13" stroke-linejoin="miter" stroke-miterlimit="10">' +
     '<g clip-path="url(#iflat)"><path d="M6.5 110V0L80.5 100V-10"/><path d="M104 -10V110"/><path d="M114.8 -10L237.2 110M237.2 -10L114.8 110"/></g>' +
     '<path id="ist" pathLength="1" d="M-10 47H246" style="stroke-dasharray:1 1;stroke-dashoffset:1"/></g></g></g></svg>' +
@@ -63,7 +63,7 @@
     var sp = tt > 0 ? 1 + .07 * eo(cl(tt / 450)) : 1;
     pop.setAttribute('transform', 'translate(200 159) scale(' + sp + ') translate(-200 -159)');
     var a = eo(cl((tt - 700) / 600)), b = eo(cl((tt - 780) / 700)), cam = eio(cl((tt - 700) / 2400)), s = eio(cl((tt - 1000) / 2100));
-    xg.setAttribute('opacity', a); xg.setAttribute('transform', 'translate(515 159) scale(' + a + ') translate(-515 -159)');
+    xg.setAttribute('opacity', a); xg.setAttribute('transform', 'translate(540 159) scale(' + a + ') translate(-540 -159)');
     ng.setAttribute('opacity', b); ng.setAttribute('transform', 'translate(' + (-120 * (1 - b)) + ' 0)');
     st.style.strokeDashoffset = 1 - s; st.style.opacity = s > 0 ? 1 : 0;
     var w = lerp(805, 1850, cam), h = w * 340 / 760, cx = lerp(200, 768, cam);
