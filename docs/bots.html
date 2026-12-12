@@ -74,7 +74,12 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:gra
  .bots{flex-direction:row;overflow:auto}.bot{flex:1 0 auto;padding:12px 18px}.bot b{font-size:18px}.bot::before{top:auto;height:3px;width:100%!important;bottom:0}
  .bot[aria-pressed=true]{padding-left:18px}
  .spec{position:static;width:auto;margin:0;border-left:0;border-top:4px solid var(--y)}
- main{grid-template-rows:auto auto 62vh}
+ main{grid-template-rows:auto 56vh auto;min-height:0}
+ .spec{z-index:1}
+ .stage{min-height:340px}
+ .tools{left:10px;right:10px;top:10px;justify-content:stretch}.tools button{flex:1;text-align:center;padding:10px 4px}
+ .big b{font-size:clamp(44px,15vw,72px)}.big strong{font-size:16px}
+ .team{margin:0}
  .big{bottom:12px}
  .nl a{padding:0 10px}.navdl{padding:0 14px}.navdl span{display:none}
  .big{right:16px;bottom:12px}.hint{display:none}
@@ -96,12 +101,12 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:gra
 <section class="stage" id="stage">
 <canvas id="c" aria-label="3D robot viewer"></canvas>
 <div class="tools" role="group" aria-label="View"><button type="button" data-v="iso" aria-pressed="true">3/4</button><button type="button" data-v="front" aria-pressed="false">Front</button><button type="button" data-v="side" aria-pressed="false">Side</button><button type="button" data-v="top" aria-pressed="false">Top</button><button type="button" id="spin" aria-pressed="true">Spin</button></div>
-<aside class="spec" id="spec"></aside>
 <div class="big" id="big"></div>
 <div class="hint">Drag to turn · scroll or pinch to zoom · a preview of the robots the mod adds to the sim</div>
 <div class="load" id="load"><div class="lw"><div id="lgo"></div><div class="lin"><span id="lt">Loading</span> <em id="lp"></em><div class="bar"><i id="lb"></i></div></div></div></div>
 <div class="err" id="err"></div>
 </section>
+<aside class="spec" id="spec"></aside>
 </main>
 <script src="vendor/three.min.js"></script>
 <script>
