@@ -9,7 +9,7 @@
     '#intro{position:fixed;inset:0;z-index:2147483600;background:#0c0c0d;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:22px;transition:opacity .45s ease;cursor:pointer}' +
     '#intro.out{opacity:0;pointer-events:none}' +
     '#intro svg{width:min(760px,94vw);height:auto;aspect-ratio:760/340;overflow:visible;display:block}' +
-    '#intro .ibar{width:min(240px,60vw);height:3px;background:#28282c;overflow:hidden}#intro .ibar i{display:block;height:100%;width:0;background:#f2f2f0}' +
+    '#intro .ibar{width:min(180px,45vw);height:3px;background:#28282c;overflow:hidden}#intro .ibar i{display:block;height:100%;width:0;background:#f2f2f0}' +
     '#intro .skip{font:500 11px/1 "Plex Mono",ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;color:#8a8a90}' +
     'html.introing{overflow:hidden}';
   document.head.appendChild(css);
@@ -62,13 +62,13 @@
     var f = cl(tt / 300); fm.setAttribute('opacity', f); ft.setAttribute('opacity', f);
     var sp = tt > 0 ? 1 + .07 * eo(cl(tt / 450)) : 1;
     pop.setAttribute('transform', 'translate(200 159) scale(' + sp + ') translate(-200 -159)');
-    var a = eo(cl((tt - 700) / 600)), b = eo(cl((tt - 780) / 700)), cam = eio(cl((tt - 700) / 2400)), s = eio(cl((tt - 1000) / 2100));
+    var a = eo(cl((tt - 700) / 600)), b = eo(cl((tt - 780) / 700)), cam = eio(cl((tt - 650) / 1500)), s = eio(cl((tt - 900) / 1500));
     xg.setAttribute('opacity', a); xg.setAttribute('transform', 'translate(540 159) scale(' + a + ') translate(-540 -159)');
     ng.setAttribute('opacity', b); ng.setAttribute('transform', 'translate(' + (-120 * (1 - b)) + ' 0)');
     st.style.strokeDashoffset = 1 - s; st.style.opacity = s > 0 ? 1 : 0;
     var w = lerp(805, 1850, cam), h = w * 340 / 760, cx = lerp(200, 768, cam);
     sv.setAttribute('viewBox', (cx - w / 2) + ' ' + (159 - h / 2) + ' ' + w + ' ' + h);
-    bar.style.width = Math.round((t < DUR ? p : 1) * 100) + '%';
+    bar.style.width = (cl(t / (DUR + END)) * 100).toFixed(1) + '%';
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
