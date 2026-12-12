@@ -1,7 +1,7 @@
 // Shared changelog entries for the mod menu (popup.html) and the in-game FRSim changelog dialog (ext-changelog-ui.js).
 (function (root) {
   var C = {
-    version: '1.0.2',
+    version: '1.0.3',
     entries: [
       { v: '1.0.2', t: 'One-click updates for Windows, install scripts and a bots page', items: [
         'Windows: the update pill now installs the new version for you (download, swap, restart) instead of opening the release page',
