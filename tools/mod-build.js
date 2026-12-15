@@ -21,7 +21,7 @@ function patch(find, repl, what) { const n = s.split(find).length - 1; if (n !==
 
 // 1. allowed teams
 // the game's minified names change between builds: find the allow-list and the robot array by shape
-const AL = /let (\w+)=\[2910,7558,/.exec(s)[1], TM = /(\w+)\.forEach\(\(e,a,(\w)\)=>\2\[a\]=\{\.\.\.e,skins:\(0,([\w$]+)\.R\)\(e\.skins\)\}\),\1\.forEach\(\(e,a,\2\)=>\2\[a\]=e\)[;,]/.exec(s) || /(\w+)\.forEach\(\(e,a,(\w)\)=>\{let o;return[^;]*?\}\);(?=let \w+=\[2910,7558,)/.exec(s), ARR = TM[1]; console.log('roster names: allow-list', AL, 'robots', ARR);
+const AL = /let (\w+)=\[2910,7558,/.exec(s)[1], TM = /(\w+)\.forEach\(\(e,a,(\w)\)=>\2\[a\]=\{\.\.\.e,skins:\(0,([\w$]+)\.R\)\(e\.skins\)\}\),\1\.forEach\(\(e,a,\2\)=>\2\[a\]=e\)[;,]/.exec(s) || /(\w+)\.forEach\(\(e,a,(\w)\)=>\{let \w+;return[^;]*?\}\);(?=let \w+=\[2910,7558,)/.exec(s), ARR = TM[1]; console.log('roster names: allow-list', AL, 'robots', ARR);
 patch('let ' + AL + '=[2910,7558,', 'let ' + AL + '=[293,484,10989,2910,7558,', 'roster allow-list');
 // 2. the robot itself
 const D = '$';
