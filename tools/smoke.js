@@ -6,7 +6,7 @@
 // Exit code 0 = all checks passed. Env: BROWSER_EXE to pick a browser (Edge or Chrome).
 const { spawn } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path');
 const args = process.argv.slice(2), ATT = args.includes('--attach') ? +args[args.indexOf('--attach') + 1] : 0, HEADLESS = args.includes('--headless'),   // --attach PORT: test an already running browser or the desktop app (started with --remote-debugging-port=PORT) instead of launching Edge
- NO_NET = args.includes('--no-net'), VANILLA = args.includes('--vanilla');   // --vanilla: no extension, to see what errors the game throws on its own
+ NO_PRIMARY = args.includes('--no-primary'), NO_NET = args.includes('--no-net'), VANILLA = args.includes('--vanilla');   // --vanilla: no extension, to see what errors the game throws on its own
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const EXT = path.resolve(__dirname, '..', 'mods', 'extension');
 const BROWSERS = [process.env.BROWSER_EXE, 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
@@ -38,19 +38,21 @@ const results = []; const check = (name, ok, detail) => { results.push({ name, o
     const status = () => ev('(function(){try{return JSON.parse(document.documentElement.getAttribute("data-nix-status")||"null")}catch(e){return null}})()');
 
     if (VANILLA) { await sleep(15000); await click('SINGLEPLAYER'); await sleep(4000); check('vanilla game: uncaught page errors', true, exc.length + ' errors: ' + exc.slice(0, 2).join(' | ')); await finish(0); return; }
+    if (NO_PRIMARY) { await waitFor('document.readyState==="complete"', 40000); await sleep(2000); await ev('localStorage.setItem("nixNoPrimary","1")'); await call('Page.enable'); await call('Page.reload', { ignoreCache: true }); await sleep(2000); await waitFor('document.readyState==="complete"', 40000); console.log('     safe-mode flag in page: ' + await ev('localStorage.getItem("nixNoPrimary")')); console.log('     (safe mode: the primary loader hook is switched off, the fallback loaders must do the work)'); }
     // 1. patches applied
     await waitFor('!!document.documentElement.getAttribute("data-nix-status")', 30000); await sleep(14000);
     for (let i = 0; i < 18; i++) { const s0 = await status(); if (!(s0 && (s0.d || []).some(l => /downloading/i.test(l)))) break; await sleep(5000); }   // a fresh profile downloads the 56 MB robot model first: that is not a patch error
     const st = await status();
     const lines = (st && st.d || []);
-    check('status pill: no patch errors', st && st.k !== 'bad', st ? st.k + ': ' + st.t : 'no status from the page');
+    (NO_PRIMARY ? ((n, ok, d) => console.log('     (safe mode, partial by design: the first chunks cannot be reached) ' + n + ': ' + (ok ? 'ok' : 'no'))) : check)('status pill: no patch errors', st && st.k !== 'bad', st ? st.k + ': ' + st.t : 'no status from the page');
     check('patched chunks', lines.filter(l => /^OK\s/.test(l)).length >= 6, lines.filter(l => /^OK\s/.test(l)).length + ' ok, ' + lines.filter(l => /^ERROR/.test(l)).length + ' errors');
     const bad = lines.filter(l => /^ERROR/.test(l)); if (bad.length) console.log('     ' + bad.join('\n     '));
+    { const h = await ev('JSON.stringify(window.__nixHealth&&window.__nixHealth())'); console.log('     loader health: ' + h); try { const H = JSON.parse(h); check('React observer sees the game commit', /ok,/.test(H.react || ''), H.react); if (NO_PRIMARY) check('fallback loader patched chunks', (H.scriptChunks || 0) + (H.workerChunks || 0) > 0, 'page chunks ' + H.scriptChunks + ', worker chunks ' + H.workerChunks); else check('primary loader hook engaged', H.primary === 'ok', H.primary); } catch (e) { check('loader health readable', false, String(e)); } }
 
     // 2. robots in the picker
     await click('SINGLEPLAYER'); await sleep(3500); let pick = '';   // a slow software-rendered browser (CI) can need a few tries
     for (let i = 0; i < 6 && !(/10989/.test(pick) && /484/.test(pick)); i++) { await click('CHANGE'); await sleep(3000); pick = await ev('document.body.innerText'); }
-    check('picker lists 10989 and 484', /10989/.test(pick) && /\b484\b/.test(pick));
+    (NO_PRIMARY ? ((n, ok, d) => console.log('     (safe mode, partial by design: the robot list is in a first chunk) ' + n + ': ' + (ok ? 'ok' : 'no'))) : check)('picker lists 10989 and 484', /10989/.test(pick) && /\b484\b/.test(pick));
     await click('BACK'); await sleep(1500);
 
     // 3. bots on the starting-spot map
