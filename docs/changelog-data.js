@@ -1,8 +1,14 @@
 // Shared changelog entries for the mod menu (popup.html) and the in-game FRSim changelog dialog (ext-changelog-ui.js).
 (function (root) {
   var C = {
-    version: '1.0.4',
+    version: '1.5.0',
     entries: [
+      { v: '1.5.0', t: 'Eleven new robots and backup loaders', items: [
+        'New robots: 7166 Grapefruit and the ten FIM State Championship field winners (27, 2337, 2586, 2767, 3538, 3668, 4327, 6090, 7197, 8280), built from the teams\' own CAD. Contributed by tdizzy56',
+        'Sturdier loading: if the main loader hook ever stops working after a game update, a fallback now patches the game files that load later, and the physics worker has its own separate path. The status line says when a fallback is active',
+        'Patched for the latest game builds',
+        'Groundwork for an optional mod leaderboard (switched off for now)'
+      ] },
       { v: '1.0.2', t: 'One-click updates for Windows, install scripts and a bots page', items: [
         'Windows: the update pill now installs the new version for you (download, swap, restart) instead of opening the release page',
         'New install script for macOS and Linux: one command in Terminal picks the right build and updates it when run again',
