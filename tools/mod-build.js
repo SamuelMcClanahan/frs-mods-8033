@@ -12,16 +12,19 @@ const fs = require('fs'), path = require('path');
 const SRCDIR = path.join(__dirname, '..', process.env.SRC_DIR || 'site-js-live'), OUT = process.env.OUT_DIR ? path.resolve(process.env.OUT_DIR) : path.join(__dirname, '..', 'mods', 'patched');
 const FILES = fs.readdirSync(SRCDIR).filter(f => f.endsWith('.js'));
 // find the one chunk that contains an anchor (chunk file names change with every game build; the code text does not, unless the game changed that code)
-function chunkWith(anchor, what) { const hit = FILES.filter(f => fs.readFileSync(path.join(SRCDIR, f), 'utf8').includes(anchor)); if (hit.length !== 1) throw new Error(`chunk for "${what}": expected 1 file, found ${hit.length}`); return hit[0]; }
+const SHAPE = require('./shape-rep');
+function chunkWith(anchor, what) { let hit = FILES.filter(f => fs.readFileSync(path.join(SRCDIR, f), 'utf8').includes(anchor)); if (!hit.length) { let re = null; try { re = SHAPE.build(anchor).re; } catch (e) {} if (re) hit = FILES.filter(f => { re.lastIndex = 0; return re.test(fs.readFileSync(path.join(SRCDIR, f), 'utf8')); }); if (hit.length) console.log('  (by shape) chunk for ' + what); } if (hit.length !== 1) throw new Error(`chunk for "${what}": expected 1 file, found ${hit.length}`); return hit[0]; }
 fs.mkdirSync(OUT, { recursive: true }); for (const f of fs.readdirSync(OUT)) fs.unlinkSync(path.join(OUT, f));   // stale patched chunks from an older build must not linger
 fs.mkdirSync(OUT, { recursive: true });
 const ROSTER = (() => { const hit = FILES.filter(f => /let \w+=\[2910,7558,1690,/.test(fs.readFileSync(path.join(SRCDIR, f), 'utf8'))); if (hit.length !== 1) throw new Error('chunk for roster: expected 1 file, found ' + hit.length); return hit[0]; })(); let s = fs.readFileSync(path.join(SRCDIR, ROSTER), 'utf8'); console.log('roster chunk:', ROSTER);
 const spec = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'mods', 'robot-overrides.json'), 'utf8'));
-function patch(find, repl, what) { const n = s.split(find).length - 1; if (n !== 1) throw new Error(`patch "${what}": expected 1 match, found ${n}`); s = s.replace(find, () => repl); console.log('patched:', what); }
+// one edit: the exact text, else the same text matched by SHAPE (the game's minified names may have changed; the replacement is rewritten with the new names)
+function anchored(text, find, to, what) { const n = text.split(find).length - 1; if (n === 1) return text.replace(find, () => to); if (n === 0) { const sh = SHAPE.replaceShape(text, find, to); if (sh) { console.log('  (by shape) ' + what); return sh; } } throw new Error(`patch "${what}": expected 1 match, found ${n}`); }
+function patch(find, repl, what) { s = anchored(s, find, repl, what); console.log('patched:', what); }
 
 // 1. allowed teams
 // the game's minified names change between builds: find the allow-list and the robot array by shape
-const AL = /let (\w+)=\[2910,7558,/.exec(s)[1], TM = /(\w+)\.forEach\(\(e,a,(\w)\)=>\2\[a\]=\{\.\.\.e,skins:\(0,([\w$]+)\.R\)\(e\.skins\)\}\),\1\.forEach\(\(e,a,\2\)=>\2\[a\]=e\)[;,]/.exec(s) || /(\w+)\.forEach\(\(e,a,(\w)\)=>\{let \w+;return[^;]*?\}\);(?=let \w+=\[2910,7558,)/.exec(s), ARR = TM[1]; console.log('roster names: allow-list', AL, 'robots', ARR);
+const AL = /let (\w+)=\[2910,7558,/.exec(s)[1], TM = /(\w+)\.forEach\(\(e,a,(\w)\)=>\2\[a\]=\{\.\.\.e,skins:\(0,([\w$]+)\.R\)\(e\.skins\)\}\),\1\.forEach\(\(e,a,\2\)=>\2\[a\]=e\)[;,]/.exec(s) || /(\w+)\.forEach\(\(e,a,(\w)\)=>\{let \w+;return[^;]*?\}\);(?=let \w+=\[2910,7558,)/.exec(s) || (() => { /* any chain of normalisation passes that ends right before the allow-list: anchor on the allow-list itself, not on how the passes are written */ const end = s.search(/;let \w+=\[2910,7558,/); if (end < 0) return null; const before = s.slice(0, end), fe = before.lastIndexOf('.forEach('); if (fe < 0) return null; const nm = /([\w$]+)$/.exec(before.slice(0, fe)); if (!nm) return null; const st = fe - nm[1].length; console.log('  (roster tail by allow-list position)'); return [s.slice(st, end + 1), nm[1]]; })(), ARR = TM[1]; console.log('roster names: allow-list', AL, 'robots', ARR);
 patch('let ' + AL + '=[2910,7558,', 'let ' + AL + '=[293,484,10989,2910,7558,', 'roster allow-list');
 // 2. the robot itself
 const D = '$';
@@ -72,7 +75,7 @@ fs.writeFileSync(path.join(OUT, ROSTER), s);
 // the robot builder (chunk 2ljj0tdpkjpca.js, module 71568): inject mods/nix-render.js and wrap the builder's return value
 const BHDR = /e\.s\(\["k",0,function\(e,(\w+),(\w+)\)\{let \w+=new Map\(\1\.parts/;
 { const bn = (() => { const hit = FILES.filter(f => BHDR.test(fs.readFileSync(path.join(SRCDIR, f), 'utf8'))); if (hit.length !== 1) throw new Error('chunk for robot builder: expected 1 file, found ' + hit.length); return hit[0]; })(); let t = fs.readFileSync(path.join(SRCDIR, bn), 'utf8'); const inj = fs.readFileSync(path.join(__dirname, '..', 'mods', 'nix-render.js'), 'utf8') + String.fromCharCode(10) + fs.readFileSync(path.join(__dirname, '..', 'mods', 'bruiser-render.js'), 'utf8') + String.fromCharCode(10) + fs.readFileSync(path.join(__dirname, '..', 'mods', 'spike-render.js'), 'utf8');
-  const rep = (find, to, what) => { const n = t.split(find).length - 1; if (n !== 1) throw new Error(`builder patch "${what}": expected 1 match, found ${n}`); t = t.replace(find, () => to); console.log('patched:', what); };
+  const rep = (find, to, what) => { t = anchored(t, find, to, 'builder: ' + what); console.log('patched:', what); };
   const hdr = BHDR.exec(t), HD = hdr[0], RB = hdr[1], RC = hdr[2]; rep(HD, inj + '\n' + HD, 'inject renderer');
   { const m = /let (\w+)=new Map;return\{root:(\w+),parts:(\w+),/.exec(t); if (!m) throw new Error('builder return not found'); rep(m[0], 'let ' + m[1] + '=new Map;return __nixPost({root:' + m[2] + ',parts:' + m[3] + ',', 'wrap builder return (open)'); }
   { const m = /(\w+\?\.traverse\(e=>e\.isMesh&&e\.geometry\.dispose\(\)\))\}\}\},"z"/.exec(t); if (!m) throw new Error('builder close not found'); rep(m[0], m[1] + '}},' + RB + ',' + RC + ')},"z"', 'wrap builder return (close)'); }
