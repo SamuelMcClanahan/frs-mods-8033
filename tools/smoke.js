@@ -58,10 +58,11 @@ const results = []; const check = (name, ok, detail) => { results.push({ name, o
     // 3. bots on the starting-spot map
     await ev('localStorage.setItem("nixBots",JSON.stringify({on:true,mine:[254],theirs:[1678,1323],pos:{},diff:{}}))');
     await ev('location.reload()'); await sleep(9000);
-    await click('SINGLEPLAYER'); await sleep(2500);
+    for (let i = 0; i < 5; i++) { await click('SINGLEPLAYER'); await sleep(3000); if (/start match/i.test(await ev('document.body.innerText'))) break; }   // right after a reload the menu can swallow the first click
     await waitFor('document.querySelectorAll("#nix-bots-map > g").length===3', 12000);   // wait for the markers instead of guessing how long a slow browser needs
     const markers = await ev('document.querySelectorAll("#nix-bots-map > g").length');
     check('bots drawn on the setup map', markers === 3, markers + ' markers');
+    if (markers !== 3) console.log('     debug: ' + JSON.stringify(await ev('({mapEl:!!document.getElementById("nix-bots-map"),text:document.body.innerText.replace(/\\s+/g," ").slice(0,260),errs:(window.__nixMods&&window.__nixMods.errors||[]).slice(-3),bots:localStorage.getItem("nixBots")})')));
     await ev('localStorage.removeItem("nixBots")');
 
     // 4. graphics section in Settings > Display
