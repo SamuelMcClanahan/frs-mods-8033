@@ -904,7 +904,7 @@ dependencies = [
 
 [[package]]
 name = "frs-mods"
-version = "1.0.3"
+version = "1.0.4"
 dependencies = [
  "discord-rich-presence",
  "serde",
