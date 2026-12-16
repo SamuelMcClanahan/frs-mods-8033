@@ -25,8 +25,12 @@
   };
 
   // ---- the match: the physics worker's frames (nix-guard.js hands the worker over) ----
-  var armed = false, result = null;
+  var armed = false, result = null, created = null;
+  // Same rule as the game's own leaderboard: a run counts only in a plain match, not free play, the auto builder, practice or ice mode. The page tells the
+  // worker how the match starts ("create"); we read that message on its way past and change nothing in it. Bots are allowed (their runs are labelled "bots").
+  var whyNot = function (c) { return !c ? 'it could not be told how the match started' : c.freeplay ? 'free play' : c.builderAuto ? 'the auto builder' : c.practice ? 'practice' : c.ice ? 'ice mode' : ''; };
   window.__nixLbHook = function (w) {
+    var post = w.postMessage; w.postMessage = function (m) { try { if (m && m.t === 'create') created = m; } catch (e) { } return post.apply(this, arguments); };
     w.addEventListener('message', function (e) {
       var m = e.data && e.data.meta; if (!m || !m.phase) return;
       if (m.phase === 'auto' && !armed) { armed = true; result = null; hideCard(); }
@@ -37,7 +41,7 @@
     var rs = m.robots || [], r = rs.filter(function (x) { return x.local; })[0] || rs[0]; if (!r || !m.score) return;
     var al = r.alliance === 'red' ? 'red' : 'blue', me = m.score[al] || {}, them = m.score[al === 'red' ? 'blue' : 'red'] || {};
     result = { team: r.team, robot: robotLabel(r.team), score: Math.round(me.total || 0), opponent: Math.round(them.total || 0), alliance: al, mode: rs.length > 1 ? 'bots' : 'solo',
-      details: { you: me, them: them, robots: rs.length, fuel: (m.drivers && m.drivers[0] && m.drivers[0].fuel) || 0 }, sent: false };
+      details: { you: me, them: them, robots: rs.length, fuel: (m.drivers && m.drivers[0] && m.drivers[0].fuel) || 0, rules: created ? { hp: !!created.hp, unload: !!created.unload, event: created.event == null ? null : String(created.event).slice(0, 30) } : null }, why: whyNot(created), sent: false };
     if (!off()) showCard();
   };
 
@@ -60,6 +64,12 @@
     '@media (max-width:560px){.lb-e{grid-template-columns:34px minmax(0,1fr) 70px 52px}.lb-e .b{display:none}}';
   var el = function (tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   var ensureStyle = function () { if (document.getElementById('nix-lb-style')) return; var h = document.head || document.documentElement; if (!h) return; var st = el('style'); st.id = 'nix-lb-style'; st.textContent = css; h.appendChild(st); };
+  // A stamp the database checks (tools/leaderboard.sql). It keeps out posts that did not come from a copy of the mod, and typos; it is NOT security: the mod is
+  // open source, so anyone can read how the stamp is made. Real proof would be re-playing the run.
+  var stamp = function (o) {
+    var s = 'frsmods|' + o.player + '|' + o.team + '|' + o.score + '|' + o.opponent + '|' + o.mod_version;
+    return crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)).then(function (b) { return Array.prototype.map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); });
+  };
   var margin = function (v) { return (v > 0 ? '+' : '') + v; };
 
   // ---- the card after a match ----
@@ -74,15 +84,17 @@
     var s = el('div', 's'); s.appendChild(document.createTextNode(R.score + ' to ' + R.opponent + (R.mode === 'bots' ? ' · with bots' : ' · solo') + ' · ')); var em = el('em', m < 0 ? 'neg' : '', margin(m)); s.appendChild(em); res.appendChild(s); card.appendChild(res);
     var row = el('div', 'lb-row'), name = el('input'); name.placeholder = 'Your name'; name.maxLength = 24; name.value = getName(); name.setAttribute('aria-label', 'Your name on the leaderboard');
     name.addEventListener('keydown', function (e) { e.stopPropagation(); if (e.key === 'Enter') go.click(); }, true); name.addEventListener('keyup', function (e) { e.stopPropagation(); }, true);
-    var go = el('button', 'lb-go', R.sent ? 'Sent' : 'Submit'), view = el('button', 'lb-go sec', 'Board'); go.disabled = R.sent;
+    var go = el('button', 'lb-go', R.sent ? 'Sent' : 'Submit'), view = el('button', 'lb-go sec', 'Board'); go.disabled = R.sent || !!R.why; if (R.why) go.textContent = 'Not counted';
     row.appendChild(name); row.appendChild(go); row.appendChild(view); card.appendChild(row);
-    var st = el('div', 'lb-st'); card.appendChild(st);
+    var st = el('div', 'lb-st'); card.appendChild(st); if (R.why) st.textContent = 'Not counted: ' + R.why + ' runs stay off the board, the same as the game\'s own leaderboard.';
     view.onclick = function () { openBoard(R.team); };
     go.onclick = function () {
+      if (R.why) return;
       var n = name.value.replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim().slice(0, 24);
       if (!n) { st.className = 'lb-st err'; st.textContent = 'Type a name first.'; name.focus(); return; }
       setName(n); go.disabled = true; st.className = 'lb-st'; st.textContent = 'Sending…';
-      api('scores', { method: 'POST', headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ player: n, team: R.team, robot: (R.robot || '').slice(0, 40), score: R.score, opponent: R.opponent, alliance: R.alliance, mode: R.mode, mod_version: String(LB.version || '').slice(0, 20), details: R.details }) })
+      var row = { player: n, team: R.team, robot: (R.robot || '').slice(0, 40), score: R.score, opponent: R.opponent, alliance: R.alliance, mode: R.mode, mod_version: String(LB.version || '').slice(0, 20), details: R.details };
+      stamp(row).then(function (h) { row.stamp = h; return api('scores', { method: 'POST', headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify(row) }); })
         .then(function () { R.sent = true; go.textContent = 'Sent'; st.textContent = 'On the board. Can anyone beat ' + margin(m) + '?'; })
         .catch(function (e) { go.disabled = false; st.className = 'lb-st err'; st.textContent = 'Not sent: ' + e.message; });
     };

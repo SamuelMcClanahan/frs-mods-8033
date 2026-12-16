@@ -1,0 +1,30 @@
+name: leaderboard-upkeep
+# Daily: keeps the best 500 replays and deletes the rest, and touches the free Supabase project so it never pauses for being idle.
+# Needs two repository secrets (Settings > Secrets and variables > Actions): SUPABASE_URL and SUPABASE_SERVICE_KEY.
+# Without them the job just says so and stops; it does nothing until the leaderboard is set up.
+on:
+  schedule:
+    - cron: '41 5 * * *'
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: 'Actually delete (leave off for a dry run)'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  upkeep:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Prune replays
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_SERVICE_KEY" ]; then echo "Supabase secrets are not set; nothing to do."; exit 0; fi
+          if [ "${{ github.event_name }}" = "schedule" ] || [ "${{ inputs.apply }}" = "true" ]; then node tools/prune-replays.js --apply; else node tools/prune-replays.js; fi

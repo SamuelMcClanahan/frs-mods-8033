@@ -43,3 +43,4 @@ dist-desktop/
 re/
 tools/.dev/
 cache/builds/
+.mcp.json
