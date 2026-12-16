@@ -44,3 +44,4 @@ re/
 tools/.dev/
 cache/builds/
 .mcp.json
+desktop/target-android/
