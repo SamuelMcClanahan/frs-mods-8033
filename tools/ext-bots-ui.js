@@ -47,7 +47,7 @@
   var el = function (tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   var settings = function () { try { return JSON.parse(document.documentElement.getAttribute('data-nix-settings') || '{}'); } catch (e) { return {}; } };
   var roster = function () {
-    var s = settings(), hide = { 10989: s.phoenix === false, 484: s.bruiser === false, 293: s.spike !== true }, seen = {};
+    var s = settings(), hide = { 10989: s.phoenix === false, 484: s.bruiser === false, 293: s.spike !== true, 7166: s.thunder === false }; ((typeof __nixBundled !== 'undefined' && __nixBundled.fim) || []).forEach(function (f) { hide[f.n] = s.fim === false; }), seen = {};
     return (window.__nixRoster || []).filter(function (r) { if (!r || !r.number || seen[r.number] || hide[r.number]) return false; seen[r.number] = 1; return true; }).sort(function (a, b) { return a.number - b.number; });
   };
   var info = function (n) { var r = (window.__nixRoster || []).filter(function (x) { return x && x.number === n; })[0]; return { name: r ? (r.name || r.robotName || '') : '', region: r && r.region || '' }; };
@@ -213,6 +213,13 @@
   };
 
   var find = function (re) { var b = [].slice.call(document.querySelectorAll('button')); for (var i = 0; i < b.length; i++) if (re.test((b[i].innerText || '').trim()) && b[i].offsetParent) return b[i]; return null; };
+  // slot i of n mod buttons in the setup screen's bottom bar: they share the gap between the game's BACK and RULES buttons; without a BACK
+  // button (or too little room) each is a full RULES-sized button to the left of RULES
+  window.__nixBarSlot = function (rules, i, n, findBtn) {
+    var r = rules.getBoundingClientRect(), back = findBtn(/^back$/i), L = back ? back.getBoundingClientRect().right + 8 : -1, R = r.left - 8, w = back ? (R - L - 8 * (n - 1)) / n : 0;
+    if (!back || w < 70) return { left: Math.round(r.left - (n - i) * (r.width + 8)), top: Math.round(r.top), width: Math.round(r.width), height: Math.round(r.height) };
+    return { left: Math.round(L + i * (w + 8)), top: Math.round(r.top), width: Math.round(w), height: Math.round(r.height) };
+  };
   var tick = function () {
     try {
       ensureStyle();
@@ -223,7 +230,9 @@
         btn = rules.cloneNode(true); btn.id = 'nix-bots-btn'; btn.removeAttribute('disabled'); btn.onclick = function (e) { e.preventDefault(); e.stopPropagation(); if (!panel) { panel = el('div'); panel.id = 'nix-bots-panel'; panel.appendChild(el('div', 'nb-card')); panel.addEventListener('mousedown', function (ev) { if (ev.target === panel) panel.classList.remove('open'); }); document.documentElement.appendChild(panel); } render(); panel.classList.add('open'); };
         document.documentElement.appendChild(btn); label();
       }
-      var r = rules.getBoundingClientRect(); btn.style.cssText = 'position:fixed;z-index:2147482000;display:block;left:' + Math.round(r.left - r.width - 8) + 'px;top:' + Math.round(r.top) + 'px;width:' + Math.round(r.width) + 'px;height:' + Math.round(r.height) + 'px;margin:0';
+      // the free space between the game's BACK and RULES buttons, shared with the mod leaderboard's BOARD button when there is one (BOTS on the right)
+      var n = (typeof __nixLeaderboard !== 'undefined' && __nixLeaderboard && __nixLeaderboard.url) ? 2 : 1, sl = window.__nixBarSlot(rules, n - 1, n, find);
+      btn.style.cssText = 'position:fixed;z-index:2147482000;display:block;left:' + sl.left + 'px;top:' + sl.top + 'px;width:' + sl.width + 'px;height:' + sl.height + 'px;margin:0';
       label(); renderMap();
     } catch (e) { }
   };

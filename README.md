@@ -34,13 +34,14 @@ Developing or fixing a game update: see [docs/DEV-TOOLS.md](docs/DEV-TOOLS.md).
 
 ## What's inside
 
-### Three robots, built from the teams' own CAD
+### Robots, built from the teams' own CAD (plus ten FIM field winners)
 
 | Robot | Team | What it is |
 |---|---|---|
 | **Phoenix** | **10989** BLAST Robotics · Berwyn, PA | Swerve, 4.3 m/s, ~50-ball open-top hopper, 12 balls/s shooter, shoot-on-the-move slowdown |
 | **Bruiser** | **484** Roboforce · Havertown, PA | 360° turret, four-bar intake, hooded shooter, 105 lb |
 | **SPIKE [Afterburner]**  | **293** · Pennington, NJ | Corner turret over a spinning Spindexer hopper, sliding-element hood, MK4 swerve |
+| **Grapefruit** | **7166** Red Thunder Robotics · Laingsburg, MI | Slide-out intake with an expanding 90-ball hopper, sloped roller floor, drum shooter with a hood on the drum shaft, WCP X2St swerve; little to no shoot-on-the-move |
 
 Each robot is drawn from the team's published CAD, with moving swerve modules, intakes, hoods and turrets driven by the game's own joint positions. The physics spec is the closest matching in-game robot, with every value the simulator exposes overridden from the team's code and CAD. SPIKE is off by default while its numbers are still being checked.
 
@@ -136,6 +137,7 @@ This project only exists because other people published their work:
 
 - **FRC teams 10989 BLAST Robotics, 484 Roboforce and [293](https://github.com/Team293/Rebuilt)** — the CAD and robot code they published, which make the robots look and behave the way they do.
 - **[tdizzy56](https://github.com/tdizzy56/FRSIM-ai-by-claude)** — the FRSim learning bot behind single-player bots, used with permission.
+- **[tdizzy56](https://github.com/tdizzy56/7166-and-other-robots-added)** — the 7166 Grapefruit robot and the ten FIM State Championship field-winner robots (27, 2337, 2586, 2767, 3538, 3668, 4327, 6090, 7197, 8280), merged from their fork.
 - **The FRS team** — the REBUILT simulator and its community.
 - **FRC teams 2910, 2056 and 1323** — their in-game robots are the physics baselines for Phoenix, Bruiser and SPIKE.
 - **Onshape, Chief Delphi and GitLab** — where the teams' CAD and code live.

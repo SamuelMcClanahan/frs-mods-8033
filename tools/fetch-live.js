@@ -3,9 +3,9 @@
 const fs = require('fs'), path = require('path');
 const { launch } = require('./rebuilt-session');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const OUT = path.join(__dirname, '..', 'site-js-live');
+const OUT = process.env.FETCH_OUT || path.join(__dirname, '..', 'site-js-live');
 (async () => {
-  const s = await launch({ size: '1100,760', cache: false });
+  const s = await launch({ size: '1100,760', cache: false, hook: '/* fetch-live: track the game workers */' });   // a hook makes the session keep a handle on each worker
   const urls = new Set(); s.on('Network.requestWillBeSent', p => { const u = p && p.request && p.request.url; if (u && /\/_next\/static\/.*\.js(\?|$)/.test(u)) urls.add(u.split('?')[0]); });
   try {
     await s.send('Network.enable'); await s.send('Page.addScriptToEvaluateOnNewDocument', { source: 'var __W=Worker;window.__wk=[];Worker=function(u,o){window.__wk.push(String(u));return new __W(u,o)};Worker.prototype=__W.prototype;' }); await s.goHome(); await sleep(1500);
@@ -13,6 +13,8 @@ const OUT = path.join(__dirname, '..', 'site-js-live');
     await s.ev(`(function(){ var b=[].slice.call(document.querySelectorAll('button')).filter(function(x){return /^change$/i.test(x.innerText.trim());})[0]; if(b) b.click(); })()`); await sleep(2500);
     await s.ev(`(function(){ var b=[].slice.call(document.querySelectorAll('button')).filter(function(x){return /^back$/i.test(x.innerText.trim());})[0]; if(b) b.click(); })()`); await sleep(1200);
     await s.toMatch({ timeoutMs: 90000 }); await sleep(6000);
+    // the physics worker loads its own chunks with importScripts (the engine factory, the worker's match code): the page's network log never sees them
+    for (const w of await s.workerEval('JSON.stringify(performance.getEntriesByType("resource").map(function(e){ return e.name; }))')) { try { for (const u of JSON.parse(w.value || '[]')) if (/\/_next\/static\/.*\.js(\?|$)/.test(u)) urls.add(u.split('?')[0]); } catch (e) { } }
     // the physics worker loads its chunks inside the worker (invisible to page network events): read them from the Worker URL
     try { for (const w of JSON.parse(await s.ev('JSON.stringify(window.__wk||[])'))) { const u = new URL(w); urls.add(u.origin + u.pathname); const m = /#params=([^&]+)/.exec(u.hash); if (m) for (const c of JSON.parse(decodeURIComponent(m[1]))[0]) urls.add(u.origin + c.split('?')[0]); } } catch (e) { console.warn('worker chunk list unavailable:', e.message); }
   } finally { s.close(); }
