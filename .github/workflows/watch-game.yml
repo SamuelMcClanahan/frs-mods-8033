@@ -60,9 +60,13 @@ jobs:
         run: |
           set -o pipefail
           echo "browser: $BROWSER_EXE"
-          xvfb-run -a --server-args="-screen 0 1280x900x24" node tools/smoke.js --no-net 2>&1 | tee /tmp/smoke.txt
+          xvfb-run -a --server-args="-screen 0 1280x900x24" node tools/smoke.js --no-net 2>&1 | tee /tmp/smoke.txt || {
+            if grep -q 'did not open the game' /tmp/smoke.txt; then echo 'blocked=yes' >> "$GITHUB_OUTPUT"; echo '::warning::the live game would not load for this runner, so the smoke test could not run (not a mod failure). Check locally.'; exit 0; fi
+            exit 1
+          }
       - name: Open an issue for this game build
-        if: steps.build.outputs.changed == 'true'
+        # a runner the site will not serve is not a broken mod: say nothing instead of raising a false alarm
+        if: steps.build.outputs.changed == 'true' && !contains(steps.smoke.outputs.blocked, 'yes')
         env:
           GH_TOKEN: ${{ github.token }}
           LIVE: ${{ steps.build.outputs.live }}
