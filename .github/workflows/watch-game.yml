@@ -1,3 +1,4 @@
+# RETIRED: the game server refuses GitHub runners, so this workflow is disabled. The check now runs on the maintainer PC: tools/watch-local.js (scheduled task "FRS Mods game watch").
 # Nightly game-update watcher. Free-tier friendly: one short job a day; the browser test only runs when the game's build id changed.
 # On a change it runs the smoke test (a normal, non-headless Chrome on a virtual display + the latest released extension against the live game) and opens ONE issue per game build.
 name: Watch game updates
