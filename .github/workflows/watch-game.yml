@@ -1,5 +1,6 @@
+# RETIRED: the game server refuses GitHub runners, so this workflow is disabled. The check now runs on the maintainer PC: tools/watch-local.js (scheduled task "FRS Mods game watch").
 # Nightly game-update watcher. Free-tier friendly: one short job a day; the browser test only runs when the game's build id changed.
-# On a change it runs the smoke test (headless browser + the latest released extension against the live game) and opens ONE issue per game build.
+# On a change it runs the smoke test (a normal, non-headless Chrome on a virtual display + the latest released extension against the live game) and opens ONE issue per game build.
 name: Watch game updates
 on:
   schedule:
@@ -50,6 +51,9 @@ jobs:
         run: |
           npx --yes @puppeteer/browsers install chrome@stable --path /tmp/cft | tee /tmp/cft.txt
           echo "BROWSER_EXE=$(tail -n 1 /tmp/cft.txt | cut -d' ' -f2-)" >> "$GITHUB_ENV"
+      - name: Install a virtual display (the browser runs with a real window, not headless)
+        if: steps.build.outputs.changed == 'true' || inputs.force
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb
       - name: Smoke test against the live game
         id: smoke
         if: steps.build.outputs.changed == 'true' || inputs.force
@@ -57,9 +61,13 @@ jobs:
         run: |
           set -o pipefail
           echo "browser: $BROWSER_EXE"
-          node tools/smoke.js --headless --no-net 2>&1 | tee /tmp/smoke.txt
+          xvfb-run -a --server-args="-screen 0 1280x900x24" node tools/smoke.js --no-net 2>&1 | tee /tmp/smoke.txt || {
+            if grep -q 'did not open the game' /tmp/smoke.txt; then echo 'blocked=yes' >> "$GITHUB_OUTPUT"; echo '::warning::the live game would not load for this runner, so the smoke test could not run (not a mod failure). Check locally.'; exit 0; fi
+            exit 1
+          }
       - name: Open an issue for this game build
-        if: steps.build.outputs.changed == 'true'
+        # a runner the site will not serve is not a broken mod: say nothing instead of raising a false alarm
+        if: steps.build.outputs.changed == 'true' && !contains(steps.smoke.outputs.blocked, 'yes')
         env:
           GH_TOKEN: ${{ github.token }}
           LIVE: ${{ steps.build.outputs.live }}

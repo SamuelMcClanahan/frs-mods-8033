@@ -19,15 +19,29 @@ A browser extension for [FRC REBUILT](https://rebuilt.frsim.com/) that adds thre
 
 > **Not affiliated with FIRST or FRS.** Do not submit scores with a modded robot or with bots on — the extension's result guard is there to make sure you can't.
 
+## Download
+
+Every release carries every platform. Get it from the [latest release](https://github.com/vrobot-2/nix-10989-rebuilt-sim/releases/latest):
+
+| Platform | File | Notes |
+|---|---|---|
+| Edge, Chrome, Brave | `nix-extension.zip` | unzip somewhere permanent, then load it unpacked |
+| Windows | `frs-mods-desktop-windows-*.zip` or `install.ps1` | the app has offline play, Discord Rich Presence and an update notice; the exe is not code-signed yet |
+| Linux, macOS | `frs-mods-desktop-linux-*.tar.gz`, `frs-mods-desktop-macos-*.tar.gz` | no offline mode yet; not tested on real hardware |
+| Android | `frs-mods-android-*.apk` | signed, with offline play |
+
+Developing or fixing a game update: see [docs/DEV-TOOLS.md](docs/DEV-TOOLS.md).
+
 ## What's inside
 
-### Three robots, built from the teams' own CAD
+### Robots, built from the teams' own CAD (plus ten FIM field winners)
 
 | Robot | Team | What it is |
 |---|---|---|
 | **Phoenix** | **10989** BLAST Robotics · Berwyn, PA | Swerve, 4.3 m/s, ~50-ball open-top hopper, 12 balls/s shooter, shoot-on-the-move slowdown |
 | **Bruiser** | **484** Roboforce · Havertown, PA | 360° turret, four-bar intake, hooded shooter, 105 lb |
 | **SPIKE [Afterburner]**  | **293** · Pennington, NJ | Corner turret over a spinning Spindexer hopper, sliding-element hood, MK4 swerve |
+| **Grapefruit** | **7166** Red Thunder Robotics · Laingsburg, MI | Slide-out intake with an expanding 90-ball hopper, sloped roller floor, drum shooter with a hood on the drum shaft, WCP X2St swerve; little to no shoot-on-the-move |
 
 Each robot is drawn from the team's published CAD, with moving swerve modules, intakes, hoods and turrets driven by the game's own joint positions. The physics spec is the closest matching in-game robot, with every value the simulator exposes overridden from the team's code and CAD. SPIKE is off by default while its numbers are still being checked.
 
@@ -39,6 +53,14 @@ Each robot is drawn from the team's published CAD, with moving swerve modules, i
 ### AI bots in singleplayer
 
 A **BOTS** button on the setup screen adds up to two AI teammates and three opponents, picked from any team in the roster. They drive themselves, cycle game pieces, shoot and pass. Bots stay off until you add them, the result guard turns on while they play, and the button is hidden in multiplayer.
+
+<p align="center"><img src="docs/img/bots-panel.webp" width="100%" alt="The BOTS panel: two teammates and three opponents, each with its own difficulty"></p>
+
+Every bot can be dragged to its own starting spot on the field map, and the map knows the robots' real sizes, the field walls and the bump, so a spot that would overlap something is not allowed.
+
+<p align="center"><img src="docs/img/bots-setup.webp" width="100%" alt="The starting-spot map with two teammates and three opponents placed"></p>
+
+<p align="center"><img src="docs/img/bots-match.webp" width="100%" alt="A match with bots driving, scoring and shooting"></p>
 
 The driver is the [FRSim learning bot by **tdizzy56**](https://github.com/tdizzy56/FRSIM-ai-by-claude), used with permission. Its decision code is unchanged; the mod gives each bot its own view of the match, a virtual keyboard and private memory so several can run at once.
 
@@ -56,7 +78,7 @@ Graphics is **off by default** and changes only rendering (physics, replays and 
 
 A **SCOUTING** button on the multiplayer menu opens [First Pick](https://firstpicks.github.io/) data in the game's own style: top drivers, best robots, best partners and matchups, looked up automatically for your FRSim username. Data and rankings are First Pick's, used with their OK.
 
-<p align="center"><img src="docs/img/scouting.png" width="80%" alt="Scouting panel"></p>
+<p align="center"><img src="docs/img/scouting.webp" width="80%" alt="Scouting panel"></p>
 
 ### Vanilla whenever you want
 
@@ -115,6 +137,7 @@ This project only exists because other people published their work:
 
 - **FRC teams 10989 BLAST Robotics, 484 Roboforce and [293](https://github.com/Team293/Rebuilt)** — the CAD and robot code they published, which make the robots look and behave the way they do.
 - **[tdizzy56](https://github.com/tdizzy56/FRSIM-ai-by-claude)** — the FRSim learning bot behind single-player bots, used with permission.
+- **[tdizzy56](https://github.com/tdizzy56/7166-and-other-robots-added)** — the 7166 Grapefruit robot and the ten FIM State Championship field-winner robots (27, 2337, 2586, 2767, 3538, 3668, 4327, 6090, 7197, 8280), merged from their fork.
 - **The FRS team** — the REBUILT simulator and its community.
 - **FRC teams 2910, 2056 and 1323** — their in-game robots are the physics baselines for Phoenix, Bruiser and SPIKE.
 - **Onshape, Chief Delphi and GitLab** — where the teams' CAD and code live.

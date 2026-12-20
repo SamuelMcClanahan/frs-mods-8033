@@ -1,7 +1,7 @@
 // Runs in the extension's isolated world: copies the mod menu's settings into an attribute on <html> so the page-side guard (MAIN world) can read them.
 // The site re-renders its root element and can drop foreign attributes, so the attribute is put back every second.
 (function () {
-  var KEY = 'nixSettings', DEF = { badge: true, phoenix: true, bruiser: true, spike: true, dumper: true }, cur = null;   // SPIKE (293) is on by default (turn it off in the mod menu)
+  var KEY = 'nixSettings', DEF = { badge: true, phoenix: true, bruiser: true, spike: true, thunder: true, fim: true, dumper: true }, cur = null;   // SPIKE (293) is on by default (turn it off in the mod menu)
   // settings are published only once the saved ones are read (cur stays null until then), so a saved "SPIKE off" never shows SPIKE briefly
   function apply(s) { if (s) cur = Object.assign({}, DEF, s); try { var h = document.documentElement; h.setAttribute('data-nix-ext-id', chrome.runtime.id); h.setAttribute('data-nix-ext-url', chrome.runtime.getURL('')); if (cur) { var v = JSON.stringify(cur); if (h.getAttribute('data-nix-settings') !== v) h.setAttribute('data-nix-settings', v); } } catch (e) { } try { if (cur) localStorage.setItem('nixModsOff', cur.mods === false ? '1' : '0'); } catch (e) { } }   // read by the guard before the game loads
   // one-time migration (v2): SPIKE was off by default in beta, so a saved spike:false from before is the old default, not a choice; later opt-outs are kept
@@ -35,9 +35,10 @@
 
 // ---- published patch rules and release check (GitHub, at most every 30 minutes) ----
 // The rules (dist/patches.json in the repo) are used on the next page load when they were built for this extension version;
-// a newer release (new robots, a game rewrite) is shown on the status pill as "update available".
+// a newer release (new robots, a game rewrite) is shown on the status pill as "update available". This copy (7166 + the FIM field winners) checks
+// its own repo, so the pill never offers the original author's release, which does not have these robots.
 (function () {
-  var REPO = 'vrobot-2/nix-10989-rebuilt-sim', RAW = 'https://raw.githubusercontent.com/' + REPO + '/master/dist/patches.json', API = 'https://api.github.com/repos/' + REPO + '/releases/latest';
+  var REPO = 'tdizzy56/7166-and-other-robots-added', RAW = 'https://raw.githubusercontent.com/' + REPO + '/master/dist/patches.json', API = 'https://api.github.com/repos/' + REPO + '/releases/latest';
   var ver = chrome.runtime.getManifest().version;
   var cmp = function (a, b) { a = String(a).replace(/^v/, '').split('.').map(Number); b = String(b).replace(/^v/, '').split('.').map(Number); for (var i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) - (b[i] || 0); } return 0; };
   var put = function (name, v) { try { var h = document.documentElement; if (v == null) h.removeAttribute(name); else if (h.getAttribute(name) !== v) h.setAttribute(name, v); } catch (e) { } };

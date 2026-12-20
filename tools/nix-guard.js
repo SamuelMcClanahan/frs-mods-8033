@@ -15,8 +15,8 @@
       if (/turbopack-worker-[\w-]+\.js/.test(u) && !(opts && opts.type === 'module')) {
         var abs = new URL(u, location.href).toString(), R = window.__nixPickRules ? window.__nixPickRules() : null;
         if (R || window.__nixRulesOff) {
-          var code = 'self.__nixRules=' + JSON.stringify(R || null) + ';self.__nixRulesSrc=' + JSON.stringify(window.__nixRulesSrc || 'bundled') + ';self.__nixRulesOff=' + (window.__nixRulesOff ? 1 : 0) + ';\n' + __nixWorkerSrc + '\n' + boot(abs);
-          var w = new OW(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })), opts); try { if (window.__nixBotsHook) window.__nixBotsHook(w); } catch (x) { } w.addEventListener('error', function (e) { try { window.__nixMods.errors.push('physics worker: ' + (e.message || 'failed to start') + (e.lineno ? ' (line ' + e.lineno + ')' : '')); } catch (x) { } }); return w;
+          var code = 'self.__nixRules=' + JSON.stringify(R || null) + ';self.__nixRulesSrc=' + JSON.stringify(window.__nixRulesSrc || 'bundled') + ';self.__nixRulesOff=' + (window.__nixRulesOff ? 1 : 0) + ';self.__nixFallback=' + ((window.__nixMods && !window.__nixMods.engaged) || window.__nixNoPrimary ? 1 : 0) + ';\n' + __nixWorkerSrc + '\n' + boot(abs);
+          var w = new OW(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })), opts); try { if (window.__nixBotsHook) window.__nixBotsHook(w); } catch (x) { } try { if (window.__nixLbHook) window.__nixLbHook(w); } catch (x) { } w.addEventListener('error', function (e) { try { window.__nixMods.errors.push('physics worker: ' + (e.message || 'failed to start') + (e.lineno ? ' (line ' + e.lineno + ')' : '')); } catch (x) { } }); return w;
         }
       }
     } catch (e) { try { (window.__nixMods.errors || []).push('worker patch: ' + String(e && e.message || e)); } catch (x) { } }
@@ -32,27 +32,35 @@
   const warn = (w, u) => { try { console.warn('[nix] blocked ' + w + ' while the NIX robot is in use:', String(u).slice(0, 120)); } catch (e) { } };
   const on = () => !!window.__nixActive;
   const ALLOW = /\/account\/prefs/;
+  // the mod's own leaderboard (tools/ext-leaderboard.js) may post; the game's never does while a mod robot is in use
+  const LBU = typeof __nixLeaderboard !== 'undefined' && __nixLeaderboard && __nixLeaderboard.url ? String(__nixLeaderboard.url).replace(/\/+$/, '') + '/rest/v1/' : null;
+  const allowed = u => ALLOW.test(u) || (!!LBU && String(u).indexOf(LBU) === 0);
   const of = window.fetch;
   window.fetch = function (i, o) {
     const m = String((o && o.method) || (i && i.method) || 'GET').toUpperCase(), u = typeof i === 'string' ? i : (i && i.url) || String(i);
-    if (on() && m !== 'GET' && m !== 'HEAD' && !ALLOW.test(u)) { warn('fetch ' + m, u); return Promise.resolve(new Response('{"error":"blocked by the NIX mod"}', { status: 403, headers: { 'Content-Type': 'application/json' } })); }
+    if (on() && m !== 'GET' && m !== 'HEAD' && !allowed(u)) { warn('fetch ' + m, u); return Promise.resolve(new Response('{"error":"blocked by the NIX mod"}', { status: 403, headers: { 'Content-Type': 'application/json' } })); }
     return of.apply(this, arguments);
   };
   const xo = XMLHttpRequest.prototype.open, xs = XMLHttpRequest.prototype.send;
   XMLHttpRequest.prototype.open = function (m, u) { this.__nix = [String(m).toUpperCase(), String(u)]; return xo.apply(this, arguments); };
-  XMLHttpRequest.prototype.send = function () { const k = this.__nix; if (on() && k && k[0] !== 'GET' && k[0] !== 'HEAD' && !ALLOW.test(k[1])) { warn('xhr ' + k[0], k[1]); try { this.abort(); } catch (e) { } return; } return xs.apply(this, arguments); };
+  XMLHttpRequest.prototype.send = function () { const k = this.__nix; if (on() && k && k[0] !== 'GET' && k[0] !== 'HEAD' && !allowed(k[1])) { warn('xhr ' + k[0], k[1]); try { this.abort(); } catch (e) { } return; } return xs.apply(this, arguments); };
   if (navigator.sendBeacon) { const sb = navigator.sendBeacon.bind(navigator); navigator.sendBeacon = function (u) { if (on()) { warn('beacon', u); return false; } return sb.apply(null, arguments); }; }
   for (const n of ['WebSocket', 'WebTransport']) { const C = window[n]; if (!C) continue; window[n] = new Proxy(C, { construct(t, a, nt) { if (on()) { warn(n, a[0]); throw new Error('blocked by the NIX mod'); } return Reflect.construct(t, a, nt); } }); }
   // NIX in use: the setup screen shows "Robot 10989". Sticky until the page is reloaded.
   
   const tick = () => {
     const t = document.body ? document.body.innerText || '' : '';
-    if (/Robot\s+(10989|484|293|8033)\b/.test(t)) window.__nixActive = true;
+    if (/Robot\s+(10989|484|293|7166|8033)\b/.test(t)) window.__nixActive = true;
+    const FIM = (typeof __nixBundled !== 'undefined' && __nixBundled.fim) || [];   // FIM 2026 field winners (restyled in-game robots)
+    if (FIM.length && new RegExp('Robot\\s+(' + FIM.map(f => f.n).join('|') + ')\\b').test(t)) window.__nixActive = true;
     const other = /\b(multiplayer|ranked|room code|join a room|lobby)\b/i.test(t) && !/single\s*player/i.test(t);
     if (!document.body) return;
     for (const el of document.querySelectorAll('button,[role=button],a,div,li')) {
-      const x = el.innerText || ''; if (x.length > 160 || !/\b(10989|484|293|8033)\b/.test(x) || !/(NIX|Phoenix|BLAST|Bruiser|Roboforce|SPIKE|Highlander|John Dumper)/.test(x)) continue;
-      const robot = /10989/.test(x) ? 'phoenix' : /8033/.test(x) ? 'dumper' : /\b293\b/.test(x) ? 'spike' : 'bruiser', cfg = (() => { try { return JSON.parse(document.documentElement.getAttribute('data-nix-settings') || '{}'); } catch (e) { return {}; } })(), hide = other || cfg[robot] === false || (robot === 'spike' && !document.documentElement.hasAttribute('data-nix-settings'));   // SPIKE stays hidden until the saved settings are known
+      const x = el.innerText || ''; if (x.length > 160) continue;
+      const fimHit = FIM.find(f => new RegExp('\\b' + f.n + '\\b').test(x) && x.indexOf(f.name) >= 0);
+      if (fimHit) { const cfg2 = (() => { try { return JSON.parse(document.documentElement.getAttribute('data-nix-settings') || '{}'); } catch (e) { return {}; } })(), hide2 = other || cfg2.fim === false; if (el.dataset.nixHidden !== (hide2 ? '1' : '0')) { el.dataset.nixHidden = hide2 ? '1' : '0'; el.style.display = hide2 ? 'none' : ''; } continue; }
+      if (!/\b(10989|484|293|7166|8033)\b/.test(x) || !/(NIX|Phoenix|BLAST|Bruiser|Roboforce|SPIKE|Red Thunder|Grapefruit|Highlander|John Dumper)/.test(x)) continue;
+      const robot = /\b10989\b/.test(x) ? 'phoenix' : /\b8033\b/.test(x) ? 'dumper' : /\b293\b/.test(x) ? 'spike' : /\b7166\b/.test(x) ? 'thunder' : 'bruiser', cfg = (() => { try { return JSON.parse(document.documentElement.getAttribute('data-nix-settings') || '{}'); } catch (e) { return {}; } })(), hide = other || cfg[robot] === false || (robot === 'spike' && !document.documentElement.hasAttribute('data-nix-settings'));   // SPIKE stays hidden until the saved settings are known
       if (el.dataset.nixHidden !== (hide ? '1' : '0')) { el.dataset.nixHidden = hide ? '1' : '0'; el.style.display = hide ? 'none' : ''; }
     }
   };
@@ -67,10 +75,10 @@
     const start = Date.now(); let el = null, open = false;
     const COL = { ok: ['#0f3d24', '#1f8f55', '#b8f5d2'], bad: ['#4a1414', '#c0392b', '#ffd0cb'], warn: ['#4a3a10', '#c99a1c', '#ffe9a8'], wait: ['#1d2430', '#4a5568', '#cbd5e1'] };
     const state = () => {
-      const S = window.__nixMods || { chunks: {}, models: {}, errors: [] }, ch = Object.entries(S.chunks || {}), badC = ch.filter(e => !/^patched/.test(e[1])), md = Object.entries(S.models || {}), badM = md.filter(e => e[1] !== 'ok'), errs = S.errors || [];
+      const S = window.__nixMods || { chunks: {}, models: {}, errors: [] }, ch = Object.entries(S.chunks || {}), badC = ch.filter(e => !/^patched/.test(e[1])), md = Object.entries(S.models || {}), dl = md.filter(e => /^downloading/.test(e[1])), badM = md.filter(e => e[1] !== 'ok' && !/^downloading/.test(e[1])), errs = S.errors || [];   // a first-use model download is a wait, not an error
       const lines = [];
       ch.forEach(e => lines.push((/^patched/.test(e[1]) ? 'OK    ' : 'ERROR ') + e[0] + (/^patched/.test(e[1]) ? '' : ' - ' + e[1])));
-      md.forEach(e => lines.push((e[1] === 'ok' ? 'OK    ' : 'ERROR ') + 'model ' + e[0] + (e[1] === 'ok' ? '' : ' - ' + e[1])));
+      md.forEach(e => lines.push((e[1] === 'ok' ? 'OK    ' : /^downloading/.test(e[1]) ? 'WAIT  ' : 'ERROR ') + 'model ' + e[0] + (e[1] === 'ok' ? '' : ' - ' + e[1])));
       errs.forEach(e => lines.push('ERROR ' + e));
       const opt = S.engineOptional || [], optOn = opt.some(n => S.chunks[n]);
       const miss = (S.expected || []).filter(n => !S.chunks[n] && !(optOn && opt.indexOf(n) >= 0)); if (miss.length && Date.now() - start > 12000) miss.forEach(n => { badC.push([n, 'not found: the game changed']); lines.push('ERROR ' + n + ' - not found: the game changed'); });
@@ -90,6 +98,7 @@
         if (changed && up && up.tag) return { k: 'bad', t: 'Game updated: mod update ' + up.tag + ' available', d: lines };
         return { k: 'bad', t: 'Mods error: ' + (changed ? 'the game was updated' : 'see details'), d: lines };
       }
+      if (dl.length) return { k: 'wait', t: 'Downloading robot models...', d: lines };
       if (ch.length) return { k: up && up.tag ? 'warn' : 'ok', t: up && up.tag ? 'Mods loaded, update ' + up.tag + ' available' : 'Mods loaded successfully', d: lines };
       if (Date.now() - start > 8000) return { k: 'warn', t: 'Mods not active', d: ['The extension is on but none of the game files were patched.', 'Try reloading the page, or check chrome://extensions.'] };
       return { k: 'wait', t: 'Loading mods...', d: ['Waiting for the game files.'] };
@@ -98,11 +107,11 @@
       if (el) { if (!el.isConnected && document.documentElement) document.documentElement.appendChild(el); if (rb && !rb.isConnected && document.documentElement) document.documentElement.appendChild(rb); return; }                  // React re-renders can drop foreign nodes: put it back
       if (!document.documentElement) return;
       try { var xid = document.documentElement.getAttribute('data-nix-ext-id'); if (xid && !document.getElementById('nix-mods-font')) { var fs_ = document.createElement('style'); fs_.id = 'nix-mods-font'; fs_.textContent = '@font-face{font-family:"NixArchivo";src:url(' + (document.documentElement.getAttribute('data-nix-ext-url') || 'chrome-extension://' + xid + '/') + 'fonts/archivo.woff2) format("woff2");font-weight:100 900}'; document.documentElement.appendChild(fs_); } } catch (e) { }
-      el = document.createElement('div'); el.id = 'nix-mods-badge'; el.style.cssText = 'position:fixed;top:6px;left:12px;z-index:2147483647;font:600 11px/1 NixArchivo,system-ui,Segoe UI,sans-serif;letter-spacing:.01em;padding:5px 11px;border-radius:999px;border:1px solid;cursor:pointer;white-space:nowrap;user-select:none;box-shadow:0 2px 8px rgba(0,0,0,.35)';
+      el = document.createElement('div'); el.id = 'nix-mods-badge'; el.style.cssText = 'position:fixed;top:6px;left:12px;z-index:2147482900;font:700 10.5px/1 NixArchivo,system-ui,Segoe UI,sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:7px 15px 7px 14px;border-radius:0;border:1px solid;clip-path:polygon(0 0,calc(100% - 9px) 0,100% 9px,100% 100%,9px 100%,0 calc(100% - 9px));cursor:pointer;white-space:nowrap;user-select:none';
       el.addEventListener('click', () => { open = !open; render(); });
       document.documentElement.appendChild(el);
       rb = document.createElement('div'); rb.id = 'nix-mods-retry'; rb.textContent = '↻'; rb.title = 'Retry the mods (reloads the page)';
-      rb.style.cssText = 'position:fixed;top:6px;left:12px;z-index:2147483647;font:700 13px/1 system-ui,Segoe UI,sans-serif;width:24px;height:24px;display:flex;align-items:center;justify-content:center;border-radius:50%;border:1px solid #4a5568;background:#1d2430;color:#cbd5e1;cursor:pointer;user-select:none;box-shadow:0 2px 8px rgba(0,0,0,.35)';
+      rb.style.cssText = 'position:fixed;top:6px;left:12px;z-index:2147482900;font:700 13px/1 system-ui,Segoe UI,sans-serif;width:26px;height:26px;display:flex;align-items:center;justify-content:center;border-radius:0;border:1px solid #4a5568;background:#1d2430;color:#cbd5e1;clip-path:polygon(0 0,calc(100% - 7px) 0,100% 7px,100% 100%,7px 100%,0 calc(100% - 7px));cursor:pointer;user-select:none';
       rb.addEventListener('click', () => { try { sessionStorage.removeItem('nixSwReload'); } catch (e) { } location.reload(); });
       document.documentElement.appendChild(rb);
     };
@@ -116,8 +125,8 @@
     };
     const render = () => {
       make(); if (!el) return; const s = state(), c = COL[s.k];
-      el.textContent = (s.k === 'ok' ? '✓ ' : s.k === 'bad' ? '⚠ ' : '') + s.t; el.style.background = c[0]; el.style.borderColor = c[1]; el.style.color = c[2];
-      if (open) { if (!box) { box = document.createElement('pre'); box.style.cssText = 'position:fixed;z-index:2147483647;margin:0;max-width:520px;white-space:pre-wrap;font:12px/1.5 NixArchivo,system-ui,sans-serif;padding:10px 13px;border-radius:10px;background:#10141a;color:#e8ecf2;border:1px solid #3a4658;box-shadow:0 4px 16px rgba(0,0,0,.5)'; document.documentElement.appendChild(box); } if (!box.isConnected) document.documentElement.appendChild(box); box.textContent = s.d.join('\n'); box.style.display = 'block'; } else if (box) box.style.display = 'none';
+      el.textContent = (s.k === 'ok' ? '◆ ' : s.k === 'bad' ? '▲ ' : '') + s.t; el.style.background = c[0]; el.style.borderColor = c[1]; el.style.color = c[2]; el.style.boxShadow = 'inset 4px 0 0 ' + c[1];
+      if (open) { if (!box) { box = document.createElement('pre'); box.style.cssText = 'position:fixed;z-index:2147482900;margin:0;max-width:520px;white-space:pre-wrap;font:12px/1.5 NixArchivo,system-ui,sans-serif;padding:12px 16px 12px 18px;border-radius:0;background:#101012;color:#e8ecf2;border:1px solid #2e2e33;border-left:3px solid #F91418;clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px))'; document.documentElement.appendChild(box); } if (!box.isConnected) document.documentElement.appendChild(box); box.textContent = s.d.join('\n'); box.style.display = 'block'; } else if (box) box.style.display = 'none';
       try { document.documentElement.setAttribute('data-nix-status', JSON.stringify({ k: s.k, t: s.t, d: s.d })); } catch (e) { }
       const show = cfg().badge !== false; el.style.display = show ? '' : 'none'; if (rb) rb.style.display = show ? 'flex' : 'none'; if (!show && box) box.style.display = 'none';
       place();
@@ -131,7 +140,7 @@
       const lr = logo.getBoundingClientRect(); if (!lr.width || !lr.height) { if (t) t.style.display = 'none'; return; }
       const lh = lr.height, pad = Math.round(lh * 0.22);
       if (!t) { t = document.createElement('span'); t.id = 'nix-m-mark'; t.title = 'FRS Mods'; t.innerHTML = M_SVG; document.documentElement.appendChild(t); }
-      t.style.cssText = 'position:fixed;z-index:2147482000;display:inline-flex;align-items:center;justify-content:center;box-sizing:content-box;pointer-events:none;background:#fff;height:' + lh + 'px;padding:' + pad + 'px;left:' + Math.round(lr.right + lh * 0.4) + 'px;top:' + Math.round(lr.top - pad) + 'px';
+      t.style.cssText = 'position:fixed;z-index:2147482000;display:inline-flex;align-items:center;justify-content:center;box-sizing:content-box;pointer-events:none;background:#fff;clip-path:polygon(0 0,calc(100% - 9px) 0,100% 9px,100% 100%,0 100%);height:' + lh + 'px;padding:' + pad + 'px;left:' + Math.round(lr.right + lh * 0.4) + 'px;top:' + Math.round(lr.top - pad) + 'px';
     } catch (e) { } };
     // Everything the pill adds to the page (the M mark in the navbar, the pill, fonts) waits until React has hydrated: editing the
     // server-rendered DOM earlier makes React throw hydration error #418. Hydrated = the page has loaded and React has tagged an element.
@@ -142,7 +151,11 @@
       const els = [b].concat([].slice.call(b.children, 0, 8));
       return els.some(e => Object.keys(e).some(k => /^__react(Fiber|Props|Container)/.test(k)));
     };
-    const tick = () => { try { if (!hydrated()) return; font(); markM(); render(); } catch (e) { } };
+    // the game's launch animation draws a huge FRS logo over the page: keep the pill and the M tile out of it until it is gone
+    // the game's launch animation (.fi-stage) is lifted above the pill and the M tile instead of hiding them
+    const lift = () => { const st = document.querySelector('.fi-stage'); for (let n = st; n && n !== document.documentElement; n = n.parentElement) { if (getComputedStyle(n).position === 'fixed') { if (n.style.zIndex !== '2147483000') n.style.zIndex = '2147483000'; break; } } };
+    const intro = () => document.querySelectorAll('svg[viewBox="0 0 1018 318"]').length > 1;   // two navbar logos = a page transition is running: hide until it ends
+    const tick = () => { try { if (!hydrated()) return; try { lift(); } catch (e) { } if (intro()) { [el, rb, box, document.getElementById('nix-m-mark')].forEach(n => { if (n) n.style.display = 'none'; }); return; } font(); markM(); render(); } catch (e) { } };
     setInterval(tick, 1000); addEventListener('resize', tick); addEventListener('scroll', tick, true); document.addEventListener('DOMContentLoaded', tick); tick();
   } catch (e) { }
 })();

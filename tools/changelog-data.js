@@ -1,8 +1,35 @@
 // Shared changelog entries for the mod menu (popup.html) and the in-game FRSim changelog dialog (ext-changelog-ui.js).
 (function (root) {
   var C = {
-    version: '0.8.8',
+    version: '1.5.0',
     entries: [
+      { v: '1.5.0', t: 'Eleven new robots and backup loaders', items: [
+        'New robots: 7166 Grapefruit and the ten FIM State Championship field winners (27, 2337, 2586, 2767, 3538, 3668, 4327, 6090, 7197, 8280), built from the teams\' own CAD. Contributed by tdizzy56',
+        'Sturdier loading: if the main loader hook ever stops working after a game update, a fallback now patches the game files that load later, and the physics worker has its own separate path. The status line says when a fallback is active',
+        'Patched for the latest game builds',
+        'An optional mod leaderboard for runs on the default rules (bots allowed), run by the mod maintainer'
+      ] },
+      { v: '1.0.2', t: 'One-click updates for Windows, install scripts and a bots page', items: [
+        'Windows: the update pill now installs the new version for you (download, swap, restart) instead of opening the release page',
+        'New install script for macOS and Linux: one command in Terminal picks the right build and updates it when run again',
+        'New Bots page on the site: a 3D viewer for the custom robots the mod adds',
+        'Site: device detection on the download section, animated numbers, tidier layout'
+      ] },
+      { v: '1.0.1', t: 'Desktop updates itself through game updates', items: [
+        'Fixed: the desktop app never used the published patch rules, so a game update could switch graphics off until the next release. It now picks them up by itself',
+        'Rich Presence and the Spectate button are on by default while Discord is running; turn either off in the gear panel and it stays off',
+        'Android: same fix, opens in landscape by default and can still rotate to vertical','Refreshed for the latest game build (ccbb4c16)',
+        'New screenshots of the bots panel and a match with bots on the site and README'
+      ] },
+      { v: '1.0.0', t: 'FRS Mods 1.0: one release for every platform', items: [
+        'One release now carries everything: the browser extension, the Windows, Linux and macOS desktop app, and the Android app',
+        'Fixed: bots in singleplayer work again after the latest game update (up to 3 per alliance, you included)',
+        'New bot position picker: markers look like the game\'s own, and a bot can only be placed where the game allows a robot to start (robot size, heading, walls, hub, trench height) and never inside another robot',
+        'Patches now find their place in the game by shape, so most game updates no longer break them',
+        'Desktop app: settings gear next to minimize opens the Rich Presence panel; taller window bar; Rich Presence now actually sends',
+        'Restyled status pill that stays under the game\'s intro animation',
+        'New development tools (node tools/dev.js): build diffing, offline patch check and a one-command update check, see docs/DEV-TOOLS.md'
+      ] },
       { v: '0.8.8', t: 'Works with the latest game update, sturdier loader', items: [
         'Fixed: the 29 Nov game update stopped the mods from loading; patches now match the new build',
         'Each feature is compile-checked on its own: if one cannot be applied it is switched off and the rest keep working',

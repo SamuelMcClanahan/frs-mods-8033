@@ -32,3 +32,16 @@ mods/frsim-ai-src/
 mods/bots/
 # downloaded reference audio (copyrighted; not redistributed)
 sound/sound-ref/
+
+# desktop app build output and the copied page script
+desktop/target/
+desktop/resources/
+desktop/gen/
+dist-desktop/
+
+# full reverse-engineering workspace (annotated game code: never committed or redistributed; only docs/GAME-INTERNALS.md is)
+re/
+tools/.dev/
+cache/builds/
+.mcp.json
+desktop/target-android/

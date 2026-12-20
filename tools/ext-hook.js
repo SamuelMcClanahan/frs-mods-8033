@@ -69,7 +69,7 @@
     var g = compile(cur); if (!g) { keep.forEach(function (k) { k.s.failed = 1; }); S.errors.push('a patched module did not compile: ' + String(compile.err || firstErr)); return fn; }
     commit(keep); return g;
   };
-  var fix = function (chunk) { if (Array.isArray(chunk)) for (var i = 0; i < chunk.length; i++) if (typeof chunk[i] === 'function') chunk[i] = patchFn(chunk[i]); return chunk; };
+  var fix = function (chunk) { if (Array.isArray(chunk)) for (var i = 0; i < chunk.length; i++) if (typeof chunk[i] === 'function') { S.engaged = 1; chunk[i] = patchFn(chunk[i]); } return chunk; };
   var wrap = function (v) {
     if (!v || v.__nixWrapped) return v;
     if (Array.isArray(v)) v.forEach(fix);
@@ -77,8 +77,75 @@
     try { Object.defineProperty(v, 'push', { configurable: true, writable: true, value: function () { for (var i = 0; i < arguments.length; i++) fix(arguments[i]); return op.apply(this, arguments); } }); Object.defineProperty(v, '__nixWrapped', { value: 1 }); } catch (e) { }
     return v;
   };
-  var cur = wrap(G.TURBOPACK || []);
-  try { Object.defineProperty(G, 'TURBOPACK', { configurable: true, get: function () { return cur; }, set: function (v) { cur = wrap(v); } }); } catch (e) { S.errors.push('could not hook the module loader'); }
+
+  // ---- fallback loaders. The primary hook above sees each module as the game's loader registers it. If a game update changes that loader
+  // (S.engaged stays unset), these two paths patch the same edits at chunk level instead. All paths share the rules' "done" marks, so an edit is never applied twice.
+  var noPrimary = false; try { noPrimary = !!G.__nixNoPrimary || (typeof localStorage !== 'undefined' && localStorage.getItem('nixNoPrimary') === '1'); } catch (e) { }   // safe-mode switch, also used by the tests
+  var chunkCommit = function (steps) {
+    steps.forEach(function (st) {
+      var s = st.s; st.res.found.forEach(function (k) { s.done[k] = 1; }); s.modes = s.modes.concat(st.res.modes);
+      if (Object.keys(s.done).length === s.edits.length) { S.chunks[s.label] = 'patched (fallback loader)' + (s.modes.indexOf('fuzzy') >= 0 ? ' by shape' : ''); report(); }
+    });
+  };
+  // patch the text of a whole chunk (a script); returns the original text when nothing applies or the result would not parse
+  var patchText = function (text) {
+    var R = pick(); if (!R || !AP) return text;
+    var chk = function (code) { try { new Function(code); return true; } catch (e) { chk.err = String(e && e.message || e); return false; } };
+    var out = text, steps = [];
+    R.sets.forEach(function (s) { if (s.failed || Object.keys(s.done).length === s.edits.length) return; var res = AP.applyAll(out, s.edits, s.done); if (!res) return; out = res.out; steps.push({ s: s, res: res }); });
+    if (!steps.length) return text;
+    if (chk(out)) { chunkCommit(steps); return out; }
+    var keep = [], cur = text, firstErr = chk.err;
+    steps.forEach(function (st) { var res = AP.applyAll(cur, st.s.edits, st.s.done), ok = res && chk(res.out); if (ok) { cur = res.out; keep.push({ s: st.s, res: res }); } else { st.s.failed = 1; S.errors.push(st.s.label + ' was switched off: its patch did not compile here (' + String(chk.err || firstErr).slice(0, 120) + ')'); report(); } });
+    if (!keep.length) return text;
+    if (!chk(cur)) { keep.forEach(function (k) { k.s.failed = 1; }); S.errors.push('a patched chunk did not parse: ' + String(chk.err || firstErr)); return text; }
+    chunkCommit(keep); return cur;
+  };
+  S.loader = S.loader || { primary: 'pending', scriptChunks: 0, workerChunks: 0 };
+  var isGameScript = function (n) { return n && n.nodeType === 1 && n.tagName === 'SCRIPT' && n.src && /\/_next\/static\/[^?#]*\.js(\?|#|$)/.test(n.src) && !n.__nixFb; };
+  // page: chunks the game adds to the document after start-up are fetched, patched and run as inline scripts, but only while the primary hook has not engaged
+  var installScriptFallback = function () {
+    if (inWorker || G.__nixScriptFb || typeof Node === 'undefined') return; G.__nixScriptFb = 1;
+    var wrapIns = function (name) {
+      var orig = Node.prototype[name]; if (typeof orig !== 'function') return;
+      Node.prototype[name] = function (node) {
+        if (S.engaged || !isGameScript(node) || !pick()) return orig.apply(this, arguments);
+        node.__nixFb = 1; var self = this, rest = Array.prototype.slice.call(arguments, 1);
+        var give = function () { try { orig.apply(self, [node].concat(rest)); } catch (e) { } };
+        fetch(node.src, { credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw new Error('status ' + r.status); return r.text(); }).then(function (txt) {
+          var s = document.createElement('script'); for (var i = 0; i < node.attributes.length; i++) { var a = node.attributes[i]; if (a.name !== 'src') try { s.setAttribute(a.name, a.value); } catch (e) { } }
+          s.text = patchText(txt) + '\n//# sourceURL=' + node.src; S.loader.scriptChunks++;
+          /* the game's loader reads document.currentScript.src while a chunk runs: show it the original element, not our inline copy */ try { Object.defineProperty(document, 'currentScript', { configurable: true, get: function () { return node; } }); } catch (e) { }
+          try { orig.apply(self, [s].concat(rest)); } finally { try { delete document.currentScript; } catch (e) { } } try { node.dispatchEvent(new Event('load')); } catch (e) { }
+        }).catch(function () { give(); });
+        return node;
+      };
+    };
+    wrapIns('appendChild'); wrapIns('insertBefore');
+  };
+  // worker: its chunks come through importScripts, which can be read synchronously, so every one (even the first) is patched before it runs
+  var installWorkerFallback = function () {
+    if (!inWorker || !(G.__nixFallback || noPrimary) || typeof self.importScripts !== 'function' || G.__nixWorkerFb) return; G.__nixWorkerFb = 1;
+    var IS = self.importScripts;
+    self.importScripts = function () {
+      for (var i = 0; i < arguments.length; i++) {
+        var u = String(arguments[i]), done = false;
+        if (/\/_next\/static\/[^?#]*\.js(\?|#|$)/.test(u) && pick()) {
+          try { var x = new XMLHttpRequest(); x.open('GET', u, false); x.send(); if (x.status === 200) { (0, eval)(patchText(x.responseText) + '\n//# sourceURL=' + u); S.loader.workerChunks++; done = true; } } catch (e) { }
+        }
+        if (!done) IS.call(self, u);
+      }
+    };
+  };
+  if (!inWorker) installScriptFallback();
+  installWorkerFallback();
+  // health: what each loader path is doing (read by the status pill and the tests)
+  G.__nixHealth = function () { return { primary: noPrimary ? 'disabled (safe mode)' : S.engaged ? 'ok' : (S.loader.primary || 'pending'), scriptChunks: S.loader.scriptChunks, workerChunks: S.loader.workerChunks, react: G.__nixReact ? G.__nixReact.state() : 'off' }; };
+  var cur = noPrimary ? (G.TURBOPACK || []) : wrap(G.TURBOPACK || []);
+  if (!noPrimary) try { Object.defineProperty(G, 'TURBOPACK', { configurable: true, get: function () { return cur; }, set: function (v) { cur = wrap(v); } }); } catch (e) { S.errors.push('could not hook the module loader'); }
+  if (!inWorker) setTimeout(function () {
+    try { if (!S.engaged && document.querySelector('script[src*="/_next/static/"]')) { S.loader.primary = noPrimary ? 'disabled' : 'not engaged'; G.__nixFallbackOn = 1; S.rules = (S.rules || '') + ' [loader hook not engaged: fallback loader active for later chunks]'; } else if (S.engaged) S.loader.primary = 'ok'; } catch (e) { }
+  }, 6000);
   // after 15 s the page counts this load as good or bad for the breaker (the physics worker has no storage, so only the page does this)
   if (!inWorker) setTimeout(function () {
     try {
