@@ -47,12 +47,12 @@
   
   const tick = () => {
     const t = document.body ? document.body.innerText || '' : '';
-    if (/Robot\s+(10989|484|293)\b/.test(t)) window.__nixActive = true;
+    if (/Robot\s+(10989|484|293|8033)\b/.test(t)) window.__nixActive = true;
     const other = /\b(multiplayer|ranked|room code|join a room|lobby)\b/i.test(t) && !/single\s*player/i.test(t);
     if (!document.body) return;
     for (const el of document.querySelectorAll('button,[role=button],a,div,li')) {
-      const x = el.innerText || ''; if (x.length > 160 || !/\b(10989|484|293)\b/.test(x) || !/(NIX|Phoenix|BLAST|Bruiser|Roboforce|SPIKE)/.test(x)) continue;
-      const robot = /10989/.test(x) ? 'phoenix' : /293/.test(x) ? 'spike' : 'bruiser', cfg = (() => { try { return JSON.parse(document.documentElement.getAttribute('data-nix-settings') || '{}'); } catch (e) { return {}; } })(), hide = other || cfg[robot] === false || (robot === 'spike' && !document.documentElement.hasAttribute('data-nix-settings'));   // SPIKE stays hidden until the saved settings are known
+      const x = el.innerText || ''; if (x.length > 160 || !/\b(10989|484|293|8033)\b/.test(x) || !/(NIX|Phoenix|BLAST|Bruiser|Roboforce|SPIKE|Highlander|John Dumper)/.test(x)) continue;
+      const robot = /10989/.test(x) ? 'phoenix' : /8033/.test(x) ? 'dumper' : /\b293\b/.test(x) ? 'spike' : 'bruiser', cfg = (() => { try { return JSON.parse(document.documentElement.getAttribute('data-nix-settings') || '{}'); } catch (e) { return {}; } })(), hide = other || cfg[robot] === false || (robot === 'spike' && !document.documentElement.hasAttribute('data-nix-settings'));   // SPIKE stays hidden until the saved settings are known
       if (el.dataset.nixHidden !== (hide ? '1' : '0')) { el.dataset.nixHidden = hide ? '1' : '0'; el.style.display = hide ? 'none' : ''; }
     }
   };
@@ -97,7 +97,7 @@
     const make = () => {
       if (el) { if (!el.isConnected && document.documentElement) document.documentElement.appendChild(el); if (rb && !rb.isConnected && document.documentElement) document.documentElement.appendChild(rb); return; }                  // React re-renders can drop foreign nodes: put it back
       if (!document.documentElement) return;
-      try { var xid = document.documentElement.getAttribute('data-nix-ext-id'); if (xid && !document.getElementById('nix-mods-font')) { var fs_ = document.createElement('style'); fs_.id = 'nix-mods-font'; fs_.textContent = '@font-face{font-family:"NixArchivo";src:url(chrome-extension://' + xid + '/fonts/archivo.woff2) format("woff2");font-weight:100 900}'; document.documentElement.appendChild(fs_); } } catch (e) { }
+      try { var xid = document.documentElement.getAttribute('data-nix-ext-id'); if (xid && !document.getElementById('nix-mods-font')) { var fs_ = document.createElement('style'); fs_.id = 'nix-mods-font'; fs_.textContent = '@font-face{font-family:"NixArchivo";src:url(' + (document.documentElement.getAttribute('data-nix-ext-url') || 'chrome-extension://' + xid + '/') + 'fonts/archivo.woff2) format("woff2");font-weight:100 900}'; document.documentElement.appendChild(fs_); } } catch (e) { }
       el = document.createElement('div'); el.id = 'nix-mods-badge'; el.style.cssText = 'position:fixed;top:6px;left:12px;z-index:2147483647;font:600 11px/1 NixArchivo,system-ui,Segoe UI,sans-serif;letter-spacing:.01em;padding:5px 11px;border-radius:999px;border:1px solid;cursor:pointer;white-space:nowrap;user-select:none;box-shadow:0 2px 8px rgba(0,0,0,.35)';
       el.addEventListener('click', () => { open = !open; render(); });
       document.documentElement.appendChild(el);
@@ -122,7 +122,7 @@
       const show = cfg().badge !== false; el.style.display = show ? '' : 'none'; if (rb) rb.style.display = show ? 'flex' : 'none'; if (!show && box) box.style.display = 'none';
       place();
     };
-    const font = () => { try { var xid = document.documentElement.getAttribute('data-nix-ext-id'); if (xid && !document.getElementById('nix-mods-font')) { var st = document.createElement('style'); st.id = 'nix-mods-font'; st.textContent = '@font-face{font-family:"NixArchivo";src:url(chrome-extension://' + xid + '/fonts/archivo.woff2) format("woff2");font-weight:100 900}'; document.documentElement.appendChild(st); } } catch (e) { } };
+    const font = () => { try { var xid = document.documentElement.getAttribute('data-nix-ext-id'); if (xid && !document.getElementById('nix-mods-font')) { var st = document.createElement('style'); st.id = 'nix-mods-font'; st.textContent = '@font-face{font-family:"NixArchivo";src:url(' + (document.documentElement.getAttribute('data-nix-ext-url') || 'chrome-extension://' + xid + '/') + 'fonts/archivo.woff2) format("woff2");font-weight:100 900}'; document.documentElement.appendChild(st); } } catch (e) { } };
     // the M (mods) mark next to the site's FRS logo in the navbar: white tile, logo height, small gap
     const M_SVG = "<svg style=\"height:100%;width:auto;display:block\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 318\" role=\"img\" aria-label=\"FRS Mods\"><path d=\"M81 0L122 0C129 0 133 3 136 9L200 120L264 9C267 3 271 0 278 0L391 0C397 0 400 3 400 9L400 309C400 315 397 318 391 318L320 318C314 318 311 315 311 309L311 156L238 260C234 266 230 268 223 268L177 268C170 268 166 266 162 260L89 156L89 309C89 315 86 318 80 318L9 318C3 318 0 315 0 309L0 83C0 36 35 0 81 0Z\" fill=\"#0c0c0d\"/><path d=\"M170 20L230 20C237 20 240 26 236 32L207 80C203 86 197 86 193 80L164 32C160 26 163 20 170 20Z\" fill=\"#F91418\"/></svg>";
     const markM = () => { try { if (cfg().badge === false || ((window.__nixMods || {}).rules || '').indexOf('off') === 0) { const o = document.getElementById('nix-m-mark'); if (o) o.remove(); return; } const logo = document.querySelector('svg[viewBox="0 0 1018 318"]'); let t = document.getElementById('nix-m-mark');

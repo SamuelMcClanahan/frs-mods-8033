@@ -11,7 +11,7 @@
   var urlOf = function (m) {
     if (!/^ext:/.test(m.url)) return m.url;
     var id = document.documentElement && document.documentElement.getAttribute('data-nix-ext-id');
-    return id ? 'chrome-extension://' + id + '/' + m.url.slice(4) : null;
+    var base = document.documentElement && document.documentElement.getAttribute('data-nix-ext-url'); return id ? (base || 'chrome-extension://' + id + '/') + m.url.slice(4) : null;
   };
   // drop cached files that the current rules no longer list
   var prune = function (c, R) { try { var keep = {}; Object.keys(R.models || {}).forEach(function (n) { keep[R.models[n].hash + '/' + n] = 1; }); c.keys().then(function (ks) { ks.forEach(function (k) { var p = new URL(k.url).pathname.slice(1); if (!keep[p]) c.delete(k); }); }); } catch (e) { } };

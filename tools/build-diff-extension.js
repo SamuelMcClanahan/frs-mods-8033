@@ -97,7 +97,9 @@ const SHELL = +(process.env.EXT_SHELL || 1);            // bump when guard/hook/
 const REPO_RAW = 'https://raw.githubusercontent.com/vrobot-2/nix-10989-rebuilt-sim/master/';
 const MODEL_SRC = { 'robot.json': 'mods/preview/robot.json', 'robot.bin': 'mods/preview/robot.bin', 'robot-484.json': 'mods/preview-484/robot.json', 'robot-484.bin': 'mods/preview-484/robot.bin' };
 if (!process.env.NO293) Object.assign(MODEL_SRC, { 'robot-293.json': 'mods/preview-293/robot.json', 'robot-293.bin': 'mods/preview-293/robot.bin' });
+const LOCAL_MODELS = { 'robot-8033.json': 'mods/preview-8033/robot-8033.json', 'robot-8033.bin': 'mods/preview-8033/robot-8033.bin' };
 const models = {};
+for (const [name, rel] of Object.entries(LOCAL_MODELS)) { if (!fs.existsSync(path.join(root, rel))) continue; const buf = fs.readFileSync(path.join(root, rel)), hash = require('crypto').createHash('sha256').update(buf).digest('hex').slice(0, 12); fs.copyFileSync(path.join(root, rel), path.join(OUT, 'files', name)); models[name] = { url: 'ext:files/' + name, size: buf.length, hash }; }
 for (const [name, rel] of Object.entries(MODEL_SRC)) {
   const buf = fs.readFileSync(path.join(root, rel)), hash = require('crypto').createHash('sha256').update(buf).digest('hex').slice(0, 12);
   if (process.env.RELEASE) { const file = name.replace(/(\.\w+)$/, '.' + hash + '$1'), dir = path.join(root, 'dist', 'models'); fs.mkdirSync(dir, { recursive: true }); if (!fs.existsSync(path.join(dir, file))) fs.writeFileSync(path.join(dir, file), buf); models[name] = { url: REPO_RAW + 'dist/models/' + file, size: buf.length, hash }; }
@@ -113,14 +115,15 @@ fs.mkdirSync(path.join(OUT, 'fonts'), { recursive: true }); for (const ff of fs.
 fs.mkdirSync(path.join(OUT, 'icons'), { recursive: true }); for (const ff of fs.readdirSync(path.join(__dirname, 'brand', 'icons'))) fs.copyFileSync(path.join(__dirname, 'brand', 'icons', ff), path.join(OUT, 'icons', ff));   // the M logo (tools/brand)
 fs.writeFileSync(path.join(OUT, 'rules.json'), JSON.stringify(rules, null, 1));
 fs.writeFileSync(path.join(OUT, 'manifest.json'), JSON.stringify({
-  manifest_version: 3, name: process.env.NO293 ? 'FRS Mods: Phoenix (10989) and Bruiser (484)' : 'FRS Mods: Phoenix (10989), Bruiser (484) and SPIKE (293)', version: VERSION,
+  manifest_version: 3, name: process.env.NO293 ? 'FRS Mods: Phoenix (10989) and Bruiser (484)' : 'FRS Mods: Phoenix (10989), Bruiser (484), SPIKE (293) and John Dumper (8033)', version: VERSION,
   description: 'Adds team 10989 BLAST Robotics Phoenix as a selectable robot. Carries only edits, downloads the game files from the site and patches them in your browser. Patches the game as it loads and keeps working across small game updates.',
   content_scripts: [{ matches: ['https://rebuilt.frsim.com/*'], js: ['guard.js'], run_at: 'document_start', world: 'MAIN', all_frames: false }, { matches: ['https://rebuilt.frsim.com/*'], js: ['bridge.js'], run_at: 'document_start', all_frames: false }],
   icons: { 16: 'icons/icon16.png', 32: 'icons/icon32.png', 48: 'icons/icon48.png', 128: 'icons/icon128.png' },
   action: { default_title: 'FRS Mods', default_popup: 'popup.html', default_icon: { 16: 'icons/icon16.png', 32: 'icons/icon32.png' } },
   permissions: ['declarativeNetRequest', 'storage', 'scripting'], host_permissions: ['https://rebuilt.frsim.com/*'],
   declarative_net_request: { rule_resources: [{ id: 'nix', enabled: true, path: 'rules.json' }] },
-  web_accessible_resources: [{ resources: ['files/*', 'fonts/*'], matches: ['https://rebuilt.frsim.com/*'] }]
+  web_accessible_resources: [{ resources: ['files/*', 'fonts/*'], matches: ['https://rebuilt.frsim.com/*'] }],
+  browser_specific_settings: { gecko: { id: 'frs-mods@local', strict_min_version: '128.0', data_collection_permissions: { required: ['none'] } } }
 }, null, 1));
 fs.writeFileSync(path.join(OUT, 'README.txt'), `Built for game build ${build}.\nLoad unpacked in chrome://extensions. Do not submit scores with the modded robot.\nBots in singleplayer are driven by the FRSim learning bot by tdizzy56 (https://github.com/tdizzy56/FRSIM-ai-by-claude), included with the author's permission.
 Contains only edits to the game's files (no copy of them); the files are downloaded from the site and patched in the browser.\n`);
