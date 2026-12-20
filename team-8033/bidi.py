@@ -1,8 +1,10 @@
 # Runs Firefox headless with a throwaway profile, installs an unpacked extension over WebDriver BiDi, opens a page, runs steps, prints status + console.
 #   python3 -I bidi.py <firefox binary> <unpacked extension dir> <url> <seconds to wait after load> <steps.json>
-# steps.json: [[label, js, pause seconds], ...]; js may use the macros CLICK('regex'), BTNS, GAME, or be "SHOT <png path>".
+# steps.json: [[label, js, pause seconds, expect?], ...]; js may use the macros CLICK('regex'), BTNS, GAME, or be "SHOT <png path>".
+# A step with a fourth item fails unless that regex is found in its result. The run also fails when the mods status is not "ok",
+# when the page is a bot check instead of the game, or when the browser goes away early. Exit status: 0 = all passed, 1 = something failed.
 STEPS = __import__('json').load(open(__import__('sys').argv[5]))
-import socket, os, sys, json, base64, struct, subprocess, time, tempfile, shutil
+import socket, os, sys, json, base64, struct, subprocess, time, tempfile, shutil, re
 FF, EXT, URL, WAIT = sys.argv[1], sys.argv[2], sys.argv[3], float(sys.argv[4])
 PORT = 9377
 prof = tempfile.mkdtemp(prefix="ffprof-")
@@ -56,6 +58,8 @@ class WS:
         while time.time() < end:
             try: s.events.append(s.recv(max(0.05, end - time.time())))
             except (socket.timeout, TimeoutError): pass
+fails = []
+def fail(msg): fails.append(msg); print("FAIL: " + msg)
 def val(r):
     try: return r["result"].get("value", r["result"])
     except Exception: return r
@@ -74,13 +78,23 @@ try:
                     ("roster size", "JSON.stringify({n:(window.__nixRoster||[]).length, mods:(window.__nixRoster||[]).filter(r=>[10989,484,293,8033].includes(r.number)).map(r=>r.number)})"),
                     ("location", "location.href"), ("title", "document.title")]:
         print("%-13s %s" % (name + ":", ev(e)))
+    if not r or not r.get("url"): fail("the game page did not load")
+    title = str(ev("document.title"))
+    if "just a moment" in title.lower(): fail("the site answered with a bot check (\"%s\") instead of the game; this test cannot get past it" % title)
+    try: st = json.loads(ev("document.documentElement.getAttribute('data-nix-status')") or "null") or {}
+    except Exception: st = {}
+    if st.get("k") != "ok": fail("mods status is %r (%s), expected ok" % (st.get("k"), st.get("t")))
     CLICK = "(function(re){var els=[].slice.call(document.querySelectorAll('button,[role=button],a')).filter(function(e){var r=e.getBoundingClientRect();return r.width>0&&r.height>0&&new RegExp(re,'i').test((e.innerText||'').trim());});if(!els.length)return 'no match for '+re;els[els.length-1].click();return 'clicked '+(els[els.length-1].innerText||'').trim().slice(0,60).replace(/\\n/g,' / ');})"
     BTNS = "JSON.stringify([].slice.call(document.querySelectorAll('button,[role=button]')).filter(function(e){var r=e.getBoundingClientRect();return r.width>0&&r.height>0;}).map(function(e){return (e.innerText||'').trim().slice(0,40).replace(/\\n/g,' / ');}).filter(Boolean).slice(0,60))"
     GAME = "JSON.stringify({phase:window.__nixGame&&window.__nixGame.view&&window.__nixGame.view.phase,robots:window.__nixGame&&window.__nixGame.view&&(window.__nixGame.view.robots||[]).map(function(r){return {id:r.id,team:r.team&&(r.team.number||r.team),pos:r.pos&&[].slice.call(r.pos).map(function(v){return +v.toFixed(2)})}}),active:!!window.__nixActive,errors:(window.__nixMods||{}).errors,chunks:Object.keys((window.__nixMods||{}).chunks||{}).length,setup:(document.body.innerText.match(/Robot\\s+\\d+[^\\n]*/)||[null])[0]})"
-    for label, js, pause in STEPS:
+    for step in STEPS:
+        label, js, pause = step[:3]; expect = step[3] if len(step) > 3 else None
         if js.startswith('SHOT '):
             r = w.cmd('browsingContext.captureScreenshot', {'context': ctx}); open(js[5:], 'wb').write(base64.b64decode(r['data'])); print(label, 'saved'); w.drain(pause); continue
-        print("%-16s %s" % (label + ":", str(ev(js.replace("CLICK", CLICK).replace("BTNS", BTNS).replace("GAME", GAME)))[:1400])); w.drain(pause)
+        res = str(ev(js.replace("CLICK", CLICK).replace("BTNS", BTNS).replace("GAME", GAME)))
+        print("%-16s %s" % (label + ":", res[:1400]))
+        if expect is not None and not re.search(expect, res): fail("step \"%s\": expected /%s/, got %s" % (label, expect, res[:300]))
+        w.drain(pause)
     seen = 0
     for e in w.events:
         if e.get("method") == "log.entryAdded":
@@ -90,9 +104,11 @@ try:
                 if seen <= 25: print("console[%s]: %s" % (q.get("level"), str(q.get("text"))[:400]))
     print("console entries shown:", min(seen, 25), "of", seen)
     w.cmd("browser.close", {}, timeout=10)
-except EOFError: pass
+except EOFError: fail("the browser connection closed before the test finished")
 finally:
     time.sleep(1); p.terminate()
     try: p.wait(10)
     except Exception: p.kill()
     shutil.rmtree(prof, ignore_errors=True)
+print("RESULT: " + ("FAILED (%d): " % len(fails) + "; ".join(fails) if fails else "passed"))
+sys.exit(1 if fails else 0)

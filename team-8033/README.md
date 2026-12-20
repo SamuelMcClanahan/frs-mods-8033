@@ -27,6 +27,8 @@ node tools/mod-build.js
 RELEASE=1 EXT_VERSION=0.8.8 EXT_SHELL=8033 node tools/build-diff-extension.js
 ```
 
+Since mid-December 2026 the game's site answers plain HTTP clients with a bot check (HTTP 403), so `crawl.py` saves nothing. Do not work around the check; the game files then have to come from a browser session of your own, or wait for the upstream project to publish rules for the new build.
+
 `EXT_SHELL=8033` keeps the upstream project's published rules from replacing these. If `mod-build.js` stops with "expected 1 match", the game changed that piece of code and the anchor in `tools/mod-build.js` needs updating.
 
 The built extension is in `mods/extension` (not committed). In Firefox: `about:debugging#/runtime/this-firefox` → Load Temporary Add-on → `mods/extension/manifest.json`.
@@ -44,7 +46,7 @@ mkdir -p shots
 python3 -I team-8033/bidi.py "/Applications/Firefox Developer Edition.app/Contents/MacOS/firefox" "$PWD/mods/extension" "https://rebuilt.frsim.com/" 8 team-8033/steps.json
 ```
 
-It opens the game in headless Firefox with a throwaway profile, picks 8033, starts a match and prints the mod's status. Expect "Mods loaded successfully" and `"8033":"ok"`.
+It opens the game in headless Firefox with a throwaway profile, picks 8033, starts a match and checks each step. It ends with `RESULT: passed` and exit status 0 only when the mods status is ok, the 8033 card was found, the model loaded with no errors and the match started with 8033. Anything else, including the browser closing early, prints `FAIL:` lines and exits with status 1. The checks are the fourth item of each step in `steps.json`.
 
 `node team-8033/preview-proxy.js 8033` serves the game on `http://localhost:8033` with the mod injected, for browsers that cannot load extensions. It is read-only (GET and HEAD) and guest play only.
 
