@@ -16,7 +16,7 @@ const IN = process.argv[2], OUT = process.argv[3] || path.join(__dirname, '..', 
 if (!IN) { console.error('usage: node tools/robot-build-8033.js "<Full Bot Assm.gltf>" [outDir]'); process.exit(1); }
 const TEAM_PURPLE = [0x37 / 255, 0x1b / 255, 0x7a / 255], TEAM_BLACK = [0x27 / 255, 0x27 / 255, 0x27 / 255];
 const BLACK_PARTS = /^(Drum|Hood Roller)$/;   // parts the CAD shows as bare aluminium that are black on the robot: the 3 in shooter drum and the two 2 in hood rollers facing it
-const DETAIL = +(process.env.DETAIL || 1), SHADE = +(process.env.SHADE || 0.88);   // SHADE: how much of their brightness the grey parts keep   // > 1 = coarser (fewer triangles)
+const DETAIL = +(process.env.DETAIL || 1), SHADE = +(process.env.SHADE || 1);   // SHADE: how much of their brightness the grey parts keep   // > 1 = coarser (fewer triangles)
 fs.mkdirSync(OUT, { recursive: true });
 const t0 = Date.now();
 

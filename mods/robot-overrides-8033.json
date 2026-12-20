@@ -26,18 +26,18 @@
   "_note": "7558 is geared 7.13:1, which tops out at 4.48 m/s (Kraken at 6000 rpm, 2 in wheel radius); 6.38:1 gives 5.0 m/s. The speed limit was then lowered from 5 to 4.7 m/s at the team's request with turn rate, acceleration and gearing left alone, so turning is unchanged"
  },
  "intake": {
-  "rate": 41
+  "rate": 42
  },
  "shooter": {
-  "fireRate": 25.5
+  "fireRate": 27.5
  },
  "hopperCapacity": 64,
  "brain": {
   "maxShotSpeed": 2.3,
   "aimTranslationScale": 0.45,
   "_note": "shoot on the move: 7558 fires up to 0.9 m/s (20% of its top speed) with aim lead 0.2; this fires up to 2.3 m/s (about 49%) with aim lead 0.45",
-  "idleShare": 0.43,
-  "_noteSpinUp": "spin-up: the flywheel waits at idleShare x the shot speed and 7558's is 0.6. In the game's motor model (tools/spinup-sim-8033.js) 0.43 makes the wait from pressing shoot to flywheel-ready 0.111 s longer at a mid-range shot (0.221 s -> 0.332 s at 2350 rpm; +0.095 s close in, +0.132 s at long range). The flywheel itself is unchanged"
+  "idleShare": 0.455,
+  "_noteSpinUp": "spin-up: the flywheel waits at idleShare x the shot speed and 7558's is 0.6. In the game's motor model (tools/spinup-sim-8033.js) 0.43 made the wait from pressing shoot to flywheel-ready 0.111 s longer than 7558's at a mid-range shot (0.221 s -> 0.332 s at 2350 rpm). 0.455 is 5% faster than that, at the team's request: 0.315 s at 2350 rpm (0.264 s close in, 0.384 s at long range). The flywheel itself is unchanged"
  },
  "bumperNumeral": {
   "face": "traced from the team's own bumper digits (mods/fonts/8033-bumper-reference.bmp)",
